@@ -194,6 +194,9 @@ h1.win{color:var(--gold);font-size:clamp(50px,12vw,100px)}
 #pfDm{display:none}
 .act{margin:4px;padding:10px 14px;border:0;border-radius:8px;background:linear-gradient(#ffe259,#ffa751);color:#3a2400;font:900 13px system-ui}
 #log{display:none}
+.ff-side #btnFire{position:absolute;left:142px;top:92px;width:112px;height:56px;justify-content:center;text-align:center;border:2px solid #ffd84a;background:linear-gradient(135deg,#ff8a1f,#c01f3a);font:italic 900 13px Impact,sans-serif;animation:fire 1.4s ease-in-out infinite}
+@keyframes fire{50%{box-shadow:0 0 16px #ff9a2a}}
+#login>*{animation:masuk .8s cubic-bezier(.2,1.3,.4,1) both}@keyframes masuk{from{opacity:0;transform:translateY(40px) scale(.9)}}
 #squadSlots{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
 #squad .slot{margin:0;min-width:0;overflow:hidden;white-space:nowrap}
 #squad .btns{margin-top:0}
@@ -279,11 +282,8 @@ h1.win{color:var(--gold);font-size:clamp(50px,12vw,100px)}
   <button data-act="spin" type="button"><span class="ic">🐉</span> SPIN EVO</button>
   <button data-act="kode" type="button"><span class="ic">🎟️</span> TUKAR KODE</button>
   <button data-act="emote" type="button"><span class="ic">🕺</span> EMOTE</button>
-  <button data-act="senjata" type="button"><span class="ic">🔫</span> SENJATA</button>
   <button data-act="toko" type="button"><span class="ic">🛒</span> TOKO</button>
-  <button data-act="pass" type="button"><span class="ic">🎫</span> BOOYAH PASS</button>
-  <button data-act="misi" type="button"><span class="ic">📋</span> MISI</button>
-  <button data-act="event" type="button"><span class="ic">📅</span> EVENT</button>
+  <button id="btnFire" type="button">🔥 GARUDA<br>FIRE PASS</button>
  </div>
 
  <div id="sideRight">
@@ -1487,6 +1487,15 @@ function profil(){var o=page('pgProf','<div class="bar"><h2>PROFIL</h2><button c
  o.querySelector('#sv').onclick=function(){var v=o.querySelector('#nm').value.trim();if(v.length<3){say('Nama minimal 3 karakter');return}account.name=v.slice(0,16);saveAccount();$('lobbyName').textContent=account.name;renderSquad();profil()};
  o.querySelector('#lk').onclick=function(){account.likes=(account.likes||0)+1;saveAccount();profil()}}
 showProfile=profil;showSpin=spinPage;
+function fp(){if(!account.fp)account.fp={xp:0,claimed:[]};return account.fp}
+var oldEnd=end;end=function(win){fp().xp+=win?150:80;saveAccount();oldEnd(win)};
+function passPage(){var d=fp(),tier=Math.min(10,d.xp/100|0),h='';
+ for(var i=1;i<=10;i++){var got=d.claimed.indexOf(i)>=0,dm=i%5===0;h+='<button data-t="'+i+'" class="'+(!got&&i<=tier?'go':'')+'"'+(got||i>tier?' disabled':'')+'>Tier '+i+'<br>'+(dm?'💎 100':'🪙 '+i*100)+'<br>'+(got?'✔ diambil':i>tier?'🔒':'AMBIL')+'</button>'}
+ var o=page('pgPass','<div class="bar"><h2>🔥 GARUDA FIRE PASS</h2><button class="x">✕</button></div><p>XP '+d.xp+'. Tiap 100 XP naik 1 tier. Selesai main +80 XP, menang +150 XP.</p><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">'+h+'</div>');
+ o.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){var i=+b.dataset.t;if(d.claimed.indexOf(i)>=0)return;d.claimed.push(i);if(i%5===0)account.dm+=100;else account.coin+=i*100;keep();passPage()}})}
+$('btnFire').onclick=passPage;
+var tk=document.querySelector('[data-act="toko"]');if(tk)tk.onclick=function(){showGunShop(false)};
+intro();
 ['profClick','btnProfile'].forEach(function(i){if($(i))$(i).onclick=profil});
 var sb=document.querySelector('[data-act="spin"]');if(sb)sb.onclick=spinPage;
 })();
