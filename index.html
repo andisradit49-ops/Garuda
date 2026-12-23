@@ -928,20 +928,20 @@ function updE(e,dt){var h=e.h;
  e.x+=e.vx*dt;e.z+=e.vz*dt;push(e,.4);
  var rr=Math.hypot(e.x,e.z);if(mode==='rank'&&rr>58){e.x*=.99;e.z*=.99}
  h.g.position.set(e.x,0,e.z);
- if(e.target) h.g.rotation.y=Math.atan2(dx,dz);
+ if(e.target){var da=Math.atan2(dx,dz)-h.g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));h.g.rotation.y+=da*Math.min(1,dt*8)}
  var spd=Math.hypot(e.vx,e.vz);
  e.ph+=spd*dt*2.6;
  var sw=Math.sin(e.ph), sw2=Math.sin(e.ph*2);
- var runK=Math.min(1,spd/3);
+ e.run=(e.run||0)+(Math.min(1,spd/2.8)-(e.run||0))*Math.min(1,dt*7);var runK=e.run,br=Math.sin(t*2+e.ph*.1)*(1-runK);
  h.lL.rotation.x=sw*.9*runK; h.lR.rotation.x=-sw*.9*runK;
  h.sL.rotation.x=Math.max(0,sw)*1.1*runK; h.sR.rotation.x=Math.max(0,-sw)*1.1*runK;
  var aim=e.target?1:0;
  h.aR.rotation.x=-1.35+sw2*.05; h.aR.rotation.z=-.05;
  h.aL.rotation.x=-1.15-sw*.35*runK*(1-aim*.6); h.aL.rotation.z=.15;
- h.fR.rotation.x=-.25; h.fL.rotation.x=-.35;
- h.torso.rotation.x=.08+Math.abs(sw)*.04*runK;
+ h.fR.rotation.x=-.25-e.fire*1.5; h.fL.rotation.x=-.35-Math.max(0,sw)*.25*runK+br*.04;
+ h.torso.rotation.x=.08+.1*runK+br*.025-e.fire*.6;
  h.torso.rotation.y=sw*.08*runK;
- h.hips.position.y=.95+Math.abs(sw)*.05*runK;
+ h.hips.position.y=.95+Math.abs(Math.cos(e.ph))*.07*runK+br*.008;h.hips.rotation.z=sw*.05*runK;
  h.head.rotation.x=-.04;
  e.fl=Math.max(0,e.fl-dt*3);e.flash=Math.max(0,e.flash-dt*5);h.mats.forEach(function(q){q.emissive.setRGB(e.flash*.8,0,0)});e.fire=Math.max(0,e.fire-dt);
  e.cd-=dt;
@@ -992,19 +992,24 @@ function updWalls(dt){for(var i=gw.length-1;i>=0;i--){var w=gw[i];w.age+=dt;w.li
 function dropLoot(e){if(Math.random()>.45)return;var k=Math.random()<.55?'m':'g';var m=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.4),MB(k==='m'?0x3ddc6b:0x5ad2ff));m.position.set(e.x,.5,e.z);scene.add(m);drops.push({m:m,x:e.x,z:e.z,k:k})}
 
 // PEMAIN
-function updP(dt){ads+=((sc?1:0)-ads)*Math.min(1,dt*10);cam.fov=72/(1+(WP[cur].z-1)*ads);cam.updateProjectionMatrix();
+var landV=0,roll=0,swayX=0,swayY=0,lastYaw=0,lastPitch=0;
+function updP(dt){ads+=((sc?1:0)-ads)*Math.min(1,dt*10);cam.fov=72/(1+(WP[cur].z-1)*ads)+Math.min(1,Math.hypot(vx,vz)/5.2)*4*(1-ads);cam.updateProjectionMatrix();
  var scEl=$('scope');if(scEl)scEl.style.opacity=clamp((ads-.6)/.35,0,1);
  var ax=0,az=0;if(keys.w)az--;if(keys.s)az++;if(keys.a)ax--;if(keys.d)ax++;if(js){ax=js.x;az=js.y}
  var m=Math.hypot(ax,az);if(m>1){ax/=m;az/=m}
  var sy=Math.sin(yaw),cy=Math.cos(yaw),ke=Math.min(1,dt*9),SP=heal>0?2.8:ads>.5?3.4:5.2;
  vx+=((ax*cy+az*sy)*SP-vx)*ke;vz+=((-ax*sy+az*cy)*SP-vz)*ke;
  P.x=clamp(P.x+vx*dt,-150,150);P.z=clamp(P.z+vz*dt,-150,150);push(P,.4);
- if(py<=0&&keys[' '])vy=6.2;vy-=18*dt;py=Math.max(0,py+vy*dt);if(py===0&&vy<0)vy=0;
+ if(py<=0&&keys[' '])vy=6.2;vy-=18*dt;if(py>0&&py+vy*dt<=0)landV=Math.min(.16,-vy*.022);py=Math.max(0,py+vy*dt);if(py===0&&vy<0)vy=0;
  pitch=clamp(pitch,-1.3,1.3);rig.position.set(P.x,py,P.z);rig.rotation.y=yaw;cam.rotation.x=pitch;
- var spd=Math.hypot(vx,vz),s=Math.min(1,spd/5)*(py>0?0:1);bobT+=spd*dt*1.7;cam.position.y=1.65+Math.sin(bobT*2)*.03*s;
+ var spd=Math.hypot(vx,vz),s=Math.min(1,spd/5)*(py>0?0:1);bobT+=spd*dt*1.7;cam.position.y=1.65+Math.sin(bobT*2)*.035*s-landV;landV*=Math.max(0,1-dt*8);
+ var k8=Math.min(1,dt*8);roll+=(-ax*.028*(1-ads)-roll)*k8;cam.rotation.z=roll;cam.rotation.x=pitch+kick*.008;
+ var dYaw=yaw-lastYaw,dPit=pitch-lastPitch;lastYaw=yaw;lastPitch=pitch;
+ swayX+=(clamp(dYaw*.6,-.05,.05)*(1-ads*.8)-swayX)*k8;swayY+=(clamp(-dPit*.6,-.04,.04)*(1-ads*.8)-swayY)*k8;
  if(rl>0){rl-=dt;if(rl<=0){rl=0;ammo[cur]=WP[cur].mag}}cool-=dt;kick*=1-Math.min(1,dt*14);
  var ra=rl>0?Math.sin(Math.PI*(1-rl/rlT)):0;
- vm.position.set(.24+Math.sin(bobT)*.01*s,-.24+Math.abs(Math.sin(bobT))*.012*s-kick*.012-ra*.12,-.5+kick*.05);
+ vm.position.set(.24+Math.sin(bobT)*.016*s+swayX,-.24+Math.abs(Math.sin(bobT))*.018*s-kick*.012-ra*.12+swayY+Math.sin(t*1.8)*.003+landV*.3,-.5+kick*.05);
+ vm.rotation.set(kick*.035-ra*.5,swayX*1.5,roll*1.5+ra*.35);
  if(firing||mdown)shoot();hurt=Math.max(0,hurt-dt*1.6);gcd-=dt;
  if(heal>0){heal-=dt;var he=$('heal');if(he)he.style.display='block';var hl=$('hl');if(hl)hl.style.width=clamp(1-heal/2.2,0,1)*100+'%';
   if(heal<=0){heal=0;hp=Math.min(100,hp+60);if(he)he.style.display='none'}}
@@ -1411,9 +1416,9 @@ addEventListener('pointerdown',function(e){if(state!=='play')return;
   var jb=$('jb');if(jb)jb.style.cssText='display:block;left:'+(e.clientX-55)+'px;top:'+(e.clientY-55)+'px'}}
  else if(!lk)lk={id:e.pointerId,x:e.clientX,y:e.clientY}});
 addEventListener('pointermove',function(e){if(e.pointerType==='mouse'){if(state==='play'){yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.3,1.3)}return}
- if(js&&e.pointerId===js.id){var dx=(e.clientX-js.ox)/50,dy=(e.clientY-js.oy)/50;var m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}js.x=dx;js.y=dy;
+ if(js&&e.pointerId===js.id){var dx=(e.clientX-js.ox)/50,dy=(e.clientY-js.oy)/50;var m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;m=1}var g=m<.1?0:Math.pow((m-.1)/.9,1.15)/m;js.x=dx*g;js.y=dy*g;
   var jk=$('jk');if(jk)jk.style.transform='translate('+dx*40+'px,'+dy*40+'px)'}
- if(lk&&e.pointerId===lk.id){yaw-=(e.clientX-lk.x)*.005;pitch=clamp(pitch-(e.clientY-lk.y)*.005,-1.3,1.3);lk.x=e.clientX;lk.y=e.clientY}});
+ if(lk&&e.pointerId===lk.id){var mx=e.clientX-lk.x,my=e.clientY-lk.y,se=.0045*(1+Math.min(Math.hypot(mx,my),30)/45)*(sc?.45:1);yaw-=mx*se;pitch=clamp(pitch-my*se*.85,-1.3,1.3);lk.x=e.clientX;lk.y=e.clientY}});
 var up=function(e){if(e.pointerType==='mouse')return;if(js&&e.pointerId===js.id){js=null;var jb=$('jb');if(jb)jb.style.display='none'}
  if(lk&&e.pointerId===lk.id)lk=null};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
@@ -1422,6 +1427,7 @@ addEventListener('mouseup',function(e){if(e.button===2)sc=false;else if(e.button
 function bindHold(id,f,g){var b=$(id);if(!b)return;b.addEventListener('pointerdown',function(e){e.stopPropagation();if(state==='play')f()});
  if(g){var o=function(){g()};b.addEventListener('pointerup',o);b.addEventListener('pointercancel',o);b.addEventListener('pointerleave',o)}}
 bindHold('bf',function(){firing=true},function(){firing=false});
+$('bf').addEventListener('pointerdown',function(e){if(state==='play'&&e.pointerType!=='mouse'&&!lk)lk={id:e.pointerId,x:e.clientX,y:e.clientY}});
 bindHold('bj',function(){if(state==='play')keys[' ']=true},function(){keys[' ']=false});
 bindHold('br',reload);bindHold('bs',function(){swap(cur+1)});bindHold('bz',function(){sc=!sc});
 bindHold('bm',useMed);bindHold('bg',function(){if(mode==='craft')craftPlace();else placeWall()});
