@@ -1424,6 +1424,73 @@ $('backLobby').onclick=function(){$('modepick').hidden=true};
 $('ffModeCard').onclick=function(){$('ffStart').onclick()};
 $('again').onclick=showLobby;
 
+// ===== LOADING, MODE, SPIN, PROFIL =====
+(function(){
+var css=document.createElement('style');css.textContent=`
+.fx{position:fixed;inset:0;z-index:30;color:#fff;font:700 12px system-ui;background:radial-gradient(circle at 70% 30%,#5a2a68,#141033 60%,#090814);display:flex;flex-direction:column;padding:10px 14px;gap:8px;overflow:auto;animation:fxin .25s ease}
+@keyframes fxin{from{opacity:0;transform:scale(1.04)}}
+.fx button{font:900 12px system-ui;border:0;border-radius:8px;color:#fff;background:#26304a;padding:9px 12px;cursor:pointer}
+.fx button.go{background:linear-gradient(#ffe259,#ffa751);color:#3a2400}.fx button:disabled{opacity:.5}
+.fx h2{font:italic 900 20px Impact,sans-serif;color:#ffd84a;margin:0;flex:1}.fx .bar{display:flex;align-items:center;gap:8px}
+#boot2{z-index:60;align-items:center;justify-content:center;background:linear-gradient(160deg,#ff8a3d,#7b2a6b 55%,#140f2e)}
+#boot2 b{font:italic 900 42px Impact,sans-serif;text-shadow:3px 4px 0 #8a1f1f;animation:pop2 .7s cubic-bezier(.2,1.6,.4,1) both}
+#boot2 svg{width:150px;animation:fly 1.6s ease-in-out infinite}@keyframes fly{50%{transform:translateY(-10px)}}@keyframes pop2{from{transform:scale(.3);opacity:0}}
+#boot2 .pg{width:70%;height:8px;background:#0007;border-radius:5px;overflow:hidden}#boot2 i{display:block;height:100%;width:0;background:#ffd84a}
+.cards{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;min-height:150px}
+.fx .cards button{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;font-size:13px;border:2px solid #ffffff30;animation:fxin .35s both}
+.cards button span{font-size:38px;margin:auto}.cards button small{font:600 9px system-ui;opacity:.85}.fx .cards button.on{border-color:#ffd84a;box-shadow:0 0 14px #ffd84a88}
+.mid{flex:1;display:flex;align-items:center;justify-content:space-around;gap:10px}
+.wh{position:relative;width:min(58vh,45vw);aspect-ratio:1;flex:none}
+.wh .disc{width:100%;height:100%;border-radius:50%;border:5px solid #ffd84a;background:conic-gradient(from -22.5deg,#c0392b 0 45deg,#27324f 0 90deg,#8e5a16 0 135deg,#27324f 0 180deg,#157a63 0 225deg,#27324f 0 270deg,#8e5a16 0 315deg,#27324f 0);position:relative;transition:transform 3s cubic-bezier(.15,.8,.2,1)}
+.wh .disc span{position:absolute;inset:0;text-align:center;padding-top:6%;font:900 11px system-ui}
+.wh:after{content:'▼';position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:24px;color:#fff;text-shadow:0 2px 3px #000}
+.pf{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.pf div{background:#ffffff14;border-radius:8px;padding:8px;text-align:center}.pf b{display:block;font:900 18px Impact,sans-serif;color:#ffd84a}
+.av2{width:90px;height:90px;border-radius:16px;border:3px solid #ffd84a;background:linear-gradient(135deg,#ff5a3d,#4a1f7a);display:flex;align-items:center;justify-content:center;font:900 44px Impact,sans-serif;margin:auto}
+.fx input{width:100%;padding:8px;border-radius:8px;border:1px solid #ffffff44;background:#0007;color:#fff}`;
+document.head.appendChild(css);
+function esc(v){return String(v).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function page(id,html){var o=$(id);if(o)o.remove();o=document.createElement('div');o.id=id;o.className='fx';o.innerHTML=html;document.body.appendChild(o);
+ o.addEventListener('pointerdown',function(e){e.stopPropagation()});var x=o.querySelector('.x');if(x)x.onclick=function(){o.remove()};return o}
+
+// 1. ANIMASI MASUK
+function intro(){var o=page('boot2','<svg viewBox="0 0 200 90" fill="#ffd84a"><path d="M100 30 L190 5 160 38 182 35 145 60 165 60 115 68 100 88 85 68 35 60 55 60 18 35 40 38 10 5Z"/><circle cx="100" cy="22" r="13"/></svg><b>GARUDA STRIKE</b><div class="pg"><i></i></div><div id="bt">Menyiapkan lobi…</div>');
+ var p=0,bar=o.querySelector('i'),tx=['Menyiapkan lobi…','Memuat senjata…','Memanggil skuad…','Siap tempur!'];
+ var iv=setInterval(function(){p+=2;bar.style.width=Math.min(p,100)+'%';o.querySelector('#bt').textContent=tx[Math.min(3,p/30|0)]+' '+Math.min(p,100)+'%';if(p>=112){clearInterval(iv);o.remove()}},45)}
+var oldEnter=window.__gsEnterLobby;window.__gsEnterLobby=function(){oldEnter();intro()};
+
+// 2. PILIH MODE
+var MODES=[['rank','BR-RANKED','Bertahan sampai akhir','🪂','#e0702a,#6a1f4a'],['cs','CS RANKED','Clash Squad 7 ronde','⚔️','#2a7be0,#14255a'],['craft','CRAFTLAND','Bangun bebas','🧱','#1f9d72,#0d3b3a'],['train','TRAINING','Latihan tembak','🎯','#9a4ad0,#2c1456']];
+var pick='rank';
+function card(){var m=MODES.filter(function(x){return x[0]===pick})[0];$('ffModeCard').innerHTML='<b>'+m[1]+'</b><br>Bermuda<small>Klik untuk ganti mode</small>'}
+$('ffModeCard').onclick=function(){var o=page('pgMode','<div class="bar"><h2>PILIH MODE</h2><button class="x">✕</button></div><div class="cards">'+MODES.map(function(m,i){return '<button data-m="'+m[0]+'" class="'+(m[0]===pick?'on':'')+'" style="background:linear-gradient(160deg,'+m[4]+');animation-delay:'+i*.07+'s"><span>'+m[3]+'</span>'+m[1]+'<small>'+m[2]+'</small></button>'}).join('')+'</div>');
+ o.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){pick=b.dataset.m;lobbyMode=pick;card();o.remove()}})};
+$('ffStart').onclick=function(){beginGame(pick)};card();
+
+// 3. RODA SPIN
+var SEG=['AK47 EVO','50','100','50','SG2 API','50','200','50'],angle=0;
+function spinPage(){var busy=false,o=page('pgSpin','<div class="bar"><h2>SPIN EVO NAGA</h2><span id="sw"></span><button class="x">✕</button></div><div class="mid"><div class="wh"><div class="disc">'+SEG.map(function(t,i){return '<span style="transform:rotate('+i*45+'deg)">'+(i%4?t+'<br>koin':t)+'</span>'}).join('')+'</div></div><div style="max-width:40%"><p>Peluang tiap senjata 8%, pasti dapat senjata di spin ke-10.</p><p id="sp"></p><h3 id="sr"></h3><button data-s="1,dm,50">1x 50 💎</button> <button class="go" data-s="5,dm,250">5x 250 💎</button><br><br><button data-s="1,coin,500">1x 500 koin</button></div></div>');
+ var disc=o.querySelector('.disc');disc.style.transform='rotate('+angle+'deg)';
+ function info(){o.querySelector('#sw').textContent='💎 '+(account.dm||0)+'  🪙 '+(account.coin||0);o.querySelector('#sp').textContent='Hitungan jaminan: '+account.pity+'/10'}
+ info();
+ o.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){if(busy)return;var a=b.dataset.s.split(','),n=+a[0],cur=a[1],price=+a[2];
+  if((account[cur]||0)<price){say('Saldo kurang, tukar kode dulu');o.querySelector('#sr').textContent='Saldo kurang';return}
+  account[cur]-=price;var out=[],seg=1;
+  for(var j=0;j<n;j++){account.pity++;var r=Math.random(),k=r<.08?0:r<.16?1:-1;if(k<0&&account.pity>=10)k=account.evo.indexOf(0)<0?0:1;
+   if(k>=0){account.pity=0;out.push(give(k));seg=k?4:0}else{var c=[50,100,200][Math.random()*3|0];account.coin+=c;out.push('+'+c+' koin');if(seg!==0&&seg!==4)seg=c===50?1:c===100?2:6}}
+  keep();busy=true;o.querySelector('#sr').textContent='Memutar…';
+  angle+=1800+((-seg*45-angle)%360+360)%360;disc.style.transform='rotate('+angle+'deg)';
+  setTimeout(function(){busy=false;o.querySelector('#sr').innerHTML=out.join('<br>');info()},3100)}})}
+
+// 4. PROFIL
+function profil(){var o=page('pgProf','<div class="bar"><h2>PROFIL</h2><button class="x">✕</button></div><div class="mid" style="align-items:flex-start"><div style="width:32%;text-align:center"><div class="av2">'+esc((account.name[0]||'G').toUpperCase())+'</div><h3 style="margin:6px 0">'+esc(account.name)+'</h3><div>ID '+esc(account.uid)+'</div><button id="cp">SALIN ID</button></div><div style="flex:1"><div class="pf"><div><b>'+(account.level||1)+'</b>Level</div><div><b>'+(account.dm||0)+'</b>DM</div><div><b>'+(account.coin||0)+'</b>Koin</div><div><b>'+owned.size+'</b>Senjata</div><div><b>'+(account.evo||[]).length+'</b>Skin Evo</div><div><b>'+(account.likes||0)+'</b>Suka</div></div><p>Ganti nama</p><input id="nm" maxlength="16" value="'+esc(account.name)+'"><p><button class="go" id="sv">SIMPAN</button> <button id="lk">👍 SUKA</button></p></div></div>');
+ o.querySelector('#cp').onclick=function(){try{navigator.clipboard.writeText(account.uid);say('ID disalin')}catch(e){say('ID: '+account.uid)}};
+ o.querySelector('#sv').onclick=function(){var v=o.querySelector('#nm').value.trim();if(v.length<3){say('Nama minimal 3 karakter');return}account.name=v.slice(0,16);saveAccount();$('lobbyName').textContent=account.name;renderSquad();profil()};
+ o.querySelector('#lk').onclick=function(){account.likes=(account.likes||0)+1;saveAccount();profil()}}
+showProfile=profil;showSpin=spinPage;
+['profClick','btnProfile'].forEach(function(i){if($(i))$(i).onclick=profil});
+var sb=document.querySelector('[data-act="spin"]');if(sb)sb.onclick=spinPage;
+})();
+
 // INPUT
 addEventListener('keydown',function(e){var k=e.key.toLowerCase();keys[k]=true;
  if(state==='lobby'){if(k==='e')showWheel();if(k==='c')showCharModal();if(k==='v')showSetModal();if(k==='b')showGunShop(false);if(k==='p')showProfile();return}
