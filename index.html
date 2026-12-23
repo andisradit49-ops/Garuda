@@ -193,6 +193,12 @@ h1.win{color:var(--gold);font-size:clamp(50px,12vw,100px)}
 #bf{border-color:#ffc83d}
 #pfDm{display:none}
 .act{margin:4px;padding:10px 14px;border:0;border-radius:8px;background:linear-gradient(#ffe259,#ffa751);color:#3a2400;font:900 13px system-ui}
+#log{display:none}
+#squadSlots{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+#squad .slot{margin:0;min-width:0;overflow:hidden;white-space:nowrap}
+#squad .btns{margin-top:0}
+#squad .btns button{padding:9px 4px;font-size:11px}
+#teamcode{margin:0}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
@@ -1379,22 +1385,33 @@ function reset(){if(peer)peer.destroy();peer=host=room=null;guests=[];account.te
 function net(cb){if(window.Peer)return cb();var e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';e.onload=cb;e.onerror=function(){say('Butuh internet')};document.head.appendChild(e)}
 function cast(){renderSquad();guests.forEach(function(g){g.send(room)})}
 function create(size){closeModal();net(function(){reset();var c=Math.random().toString(36).slice(2,8).toUpperCase();peer=new Peer('gs24-'+c);
- peer.on('open',function(){account.teamCode=c;room={size:size,m:[{name:account.name,uid:account.uid}]};renderSquad();say('Kode tim: '+c)});
+ peer.on('open',function(){account.teamCode=c;room={size:size,m:[{name:account.name,uid:account.uid,c:curChar,s:curSet}]};renderSquad();say('Kode tim: '+c)});
  peer.on('error',function(){say('Gagal membuat room')});
  peer.on('connection',function(g){g.on('data',function(d){if(!d||typeof d.name!=='string')return;if(room.m.length>=room.size){g.send({full:1});return}
-   g.who={name:d.name.slice(0,16),uid:String(d.uid)};guests.push(g);room.m.push(g.who);cast()});
+   g.who={name:d.name.slice(0,16),uid:String(d.uid),c:d.c|0,s:d.s==null?-1:d.s|0};guests.push(g);room.m.push(g.who);cast()});
   g.on('close',function(){if(!room||!g.who)return;guests.splice(guests.indexOf(g),1);room.m.splice(room.m.indexOf(g.who),1);cast()})})})}
 makeTeamCode=function(){openModal('<h2>BUAT ROOM</h2>'+[2,3,4].map(function(n){return '<button class="act" data-n="'+n+'">'+n+' PEMAIN</button>'}).join(''));
  document.querySelectorAll('[data-n]').forEach(function(b){b.onclick=function(){create(+b.dataset.n)}})};
 joinTeam=function(){openModal('<h2>GABUNG TIM</h2><input id="tc" maxlength="6" placeholder="KODE TIM" style="width:100%;padding:10px;text-transform:uppercase"><button class="act" id="tg">GABUNG</button>');
  $('tg').onclick=function(){var c=$('tc').value.trim().toUpperCase();if(c.length!==6){say('Kode harus 6 huruf');return}closeModal();net(function(){reset();peer=new Peer();
   peer.on('error',function(){say('Room tidak ditemukan')});
-  peer.on('open',function(){host=peer.connect('gs24-'+c);host.on('open',function(){host.send({name:account.name,uid:account.uid})});
+  peer.on('open',function(){host=peer.connect('gs24-'+c);host.on('open',function(){host.send({name:account.name,uid:account.uid,c:curChar,s:curSet})});
    host.on('data',function(d){if(d.full){say('Room penuh');reset();return}account.teamCode=c;room=d;renderSquad()});
    host.on('close',function(){say('Room ditutup');reset()})})})}};
 keep();
 $('btnMakeTeam').onclick=function(){makeTeamCode()};$('btnJoinTeam').onclick=function(){joinTeam()};
 $('modalClose').onclick=closeModal;
+// KARAKTER TEMAN DI LOBI
+var mates=[[-1.25,-.35,.45],[1.7,-.45,-.45],[-2.45,-.8,.6]].map(function(p){var h=mkHuman(CHARS[0].sh,CHARS[0].pa,CHARS[0].cap);h.g.position.set(p[0],.02,p[1]);h.g.rotation.y=p[2];h.aL.rotation.z=-.12;h.aR.rotation.z=.12;h.g.visible=false;scene.add(h.g);return h});
+var oldAnim=lobbyAnim;lobbyAnim=function(dt){oldAnim(dt);var mem=squadMembers();if(!room)mem=[];
+ mates.forEach(function(h,i){var f=mem[i];h.g.visible=!!f;if(!f)return;var c=SETS[f.s]||CHARS[f.c]||CHARS[0];h.mats[0].color.setHex(c.sh);h.mats[1].color.setHex(c.pa);h.mats[3].color.setHex(c.cap);
+  var b=Math.sin(t*1.4+i*2);h.torso.rotation.x=.03+b*.015;h.head.rotation.y=Math.sin(t*.6+i*2)*.25;h.aL.rotation.x=b*.04;h.aR.rotation.x=-b*.04})};
+var oldBegin=beginGame;beginGame=function(m){mates.forEach(function(h){h.g.visible=false});oldBegin(m)};
+// PANEL TIM: tombol & kode di atas, slot 2 kolom
+(function(){var q=$('squad'),sl=$('squadSlots'),bt=q.querySelector('.btns');q.insertBefore(bt,sl);q.insertBefore($('teamcode'),sl);
+ var x=document.createElement('button');x.type='button';x.textContent='KELUAR';x.onclick=function(){reset()};bt.appendChild(x);
+ var old=renderSquad;renderSquad=function(){old();x.style.display=room?'':'none';$('btnMakeTeam').style.display=$('btnJoinTeam').style.display=room?'none':'';
+  $('ffFriends').style.display=room?'none':''};renderSquad()})();
 $('ffStart').onclick=function(){$('modepick').hidden=false;var wrap=$('modes');if(!wrap)return;wrap.innerHTML='';
  var modes=[['rank','BR-RANKED — NPC saling tembak (tanpa gelombang)'],['cs','CS RENGKING — Clash Squad 7 ronde (beli senjata dulu)'],['craft','CRAFTLAND — Bangun bebas'],['train','TRAINING — Latihan tembak']];
  modes.forEach(function(m){var id=m[0],txt=m[1];var b=document.createElement('button');
