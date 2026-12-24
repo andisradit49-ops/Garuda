@@ -1624,29 +1624,72 @@ var oBegin2=beginGame;beginGame=function(m){board.visible=false;oBegin2(m)};
 window.__gear=gear;window.__zone=function(){return zone};gear();
 })();
 
-// ===== MISI, SKILL KARAKTER, TOKO =====
+// ===== GUDANG, TOKO, PRESET, SKILL =====
 (function(){
 var page=window.__page;
-var SK=[['🛡️','Arga','Baja','Kerusakan diterima -25%',0],['⚡','Sinta','Kilat','Lari 15% lebih cepat',1500],['💚','Bima','Pulih','Darah pulih 2 per detik',2500],['🎒','Rara','Bekal','Mulai dengan +2 medkit dan +2 gloo',2000]];
-function data(){var d=new Date().toDateString();if(!account.ms||account.ms.d!==d)account.ms={d:d,main:0,kill:0,win:0,got:[]};if(!account.sk)account.sk={own:[0],use:0};return account.ms}
-function sk(){data();return account.sk.use}
-var MS=[['main',2,'Selesaikan 2 pertandingan',500,0],['kill',10,'Kalahkan 10 musuh',800,0],['win',1,'Menangkan 1 pertandingan',0,100]];
-function misi(){var d=data(),o=page('pgMisi','<div class="bar"><h2>MISI HARIAN</h2><button class="x">✕</button></div>'+MS.map(function(m,i){var n=Math.min(d[m[0]],m[1]),got=d.got.indexOf(i)>=0;
- return '<div class="bar" style="background:#ffffff14;border-radius:8px;padding:10px"><div style="flex:1">'+m[2]+'<br><small>'+n+'/'+m[1]+' · '+(m[3]?'🪙 '+m[3]:'💎 '+m[4])+'</small></div><button data-i="'+i+'" class="go"'+(got||n<m[1]?' disabled':'')+'>'+(got?'✔ DIAMBIL':'AMBIL')+'</button></div>'}).join('')+'<small>Misi diulang setiap hari.</small>');
- o.querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){var i=+b.dataset.i;if(d.got.indexOf(i)>=0)return;d.got.push(i);account.coin+=MS[i][3];account.dm+=MS[i][4];keep();misi()}})}
-function karakter(){data();var a=account.sk,o=page('pgKar','<div class="bar"><h2>KARAKTER & SKILL</h2><span>🪙 '+account.coin+'</span><button class="x">✕</button></div><div class="cards" style="grid-template-columns:repeat(4,1fr)">'+SK.map(function(s,i){var own=a.own.indexOf(i)>=0;
- return '<button data-k="'+i+'" class="'+(a.use===i?'on':'')+'"><span>'+s[0]+'</span>'+s[1]+' · '+s[2]+'<small>'+s[3]+'</small><small>'+(a.use===i?'✔ DIPAKAI':own?'PAKAI':'🪙 '+s[4])+'</small></button>'}).join('')+'</div>');
- o.querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){var i=+b.dataset.k;if(a.own.indexOf(i)<0){if(account.coin<SK[i][4]){say('Koin kurang');return}account.coin-=SK[i][4];a.own.push(i)}a.use=i;keep();karakter()}})}
-function toko(){var T=[['🔫','SENJATA',function(){showGunShop(false)}],['🕺','EMOTE',emoteShop],['👕','BAJU',showSetModal],['🧍','PENAMPILAN',showCharModal],['⚡','SKILL',karakter],['🐉','SPIN',function(){showSpin()}]];
- var o=page('pgToko','<div class="bar"><h2>TOKO GARUDA</h2><span>🪙 '+account.coin+' 💎 '+account.dm+'</span><button class="x">✕</button></div><div class="cards">'+T.map(function(t,i){return '<button data-t="'+i+'"><span>'+t[0]+'</span>'+t[1]+'</button>'}).join('')+'</div>');
- o.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){o.remove();T[+b.dataset.t][2]()}})}
-var side=document.querySelector('.ff-side');
-[['btnMisi','📋 MISI',46,misi],['btnSkill','⚡ KARAKTER',156,karakter]].forEach(function(q){var b=document.createElement('button');b.type='button';b.id=q[0];b.textContent=q[1];b.style.cssText='position:absolute;left:142px;top:'+q[2]+'px;width:112px;height:34px;justify-content:center';b.onclick=q[3];side.appendChild(b)});
-var tk=side.querySelector('[data-act="toko"]');if(tk)tk.onclick=toko;
-var oB=beginGame;beginGame=function(m){oB(m);if(state==='play'&&sk()===3){med+=2;gloo+=2}};
+var SK=[['🛡️','Arga · Baja','Kerusakan -25%',0],['⚡','Sinta · Kilat','Lari 15% lebih cepat',1500],['💚','Bima · Pulih','Darah pulih sendiri',2500],['🎒','Rara · Bekal','+2 medkit dan gloo',2000]];
+function inv(){if(!account.sk)account.sk={own:[0],use:0};
+ if(!account.inv){account.inv={set:[],char:[0]};if(curChar)account.inv.char.push(curChar);if(curSet>=0)account.inv.set.push(curSet)}return account.inv}
+function sk(){inv();return account.sk.use}
+function saveGuns(i){owned.add(i);account.owned=Array.from(owned);keep()}
+function card(attr,icon,name,sub,on){return '<button '+attr+' class="'+(on?'on':'')+'" style="min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px"><span style="font-size:22px">'+icon+'</span>'+name+'<small>'+sub+'</small></button>'}
+function head(t){return '<div class="bar"><h2>'+t+'</h2><span>🪙 '+account.coin+' 💎 '+account.dm+'</span><button class="x">✕</button></div>'}
+function grid(n,h){return '<div style="display:grid;grid-template-columns:repeat('+n+',1fr);gap:6px">'+h+'</div>'}
+function each(o,q,f){o.querySelectorAll(q).forEach(function(b){b.onclick=function(){f(b)}})}
+function draw(id,html,keepTop){var old=$(id),y=keepTop&&old?old.scrollTop:0,o=page(id,html);o.scrollTop=y;return o}
+
+// GUDANG: hanya yang sudah dimiliki
+function gudang(){var left=card('data-n="1"','✋','Tangan Kosong',account.noGun?'✔ DIPAKAI':'PAKAI',account.noGun),right='';
+ ALLGUNS.forEach(function(w,i){var use=!account.noGun&&equipped===i,has=owned.has(i);
+  if(i<EVO){if(has)left+=card('data-g="'+i+'"','🔫',w.n,use?'✔ DIPAKAI':w.cat+' · DMG '+w.dmg,use)}
+  else right+=card(has?'data-g="'+i+'"':'disabled',has?'🔥':'🔒',w.n,use?'✔ DIPAKAI':has?'PAKAI':'Dapatkan di Spin',use)});
+ var o=draw('pgGudang',head('GUDANG SENJATA')+'<div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;align-items:start"><div><p>SENJATA</p>'+grid(3,left)+'</div><div><p>🐉 EVO</p>'+grid(1,right)+'</div></div>',true);
+ each(o,'[data-g]',function(b){equipGun(+b.dataset.g);gudang()});
+ each(o,'[data-n]',function(){account.noGun=true;saveAccount();heroGun(equipped);say('Tangan kosong');gudang()})}
+
+// TOKO: hanya yang belum dimiliki
+var tab=0;
+function toko(){var v=inv(),h='',T=['🔫 SENJATA','👕 BAJU','🧍 PENAMPILAN','⚡ KARAKTER'];
+ function item(i,icon,n,price){h+=card('data-b="'+i+'"',icon,n,'🪙 '+price,false)}
+ if(tab===0)ALLGUNS.forEach(function(w,i){if(i<EVO&&!owned.has(i))item(i,'🔫',w.n,w.cost||100)});
+ if(tab===1)SETS.forEach(function(s,i){if(v.set.indexOf(i)<0)item(i,'👕',s.n,800)});
+ if(tab===2)CHARS.forEach(function(s,i){if(v.char.indexOf(i)<0)item(i,'🧍',s.n,600)});
+ if(tab===3)SK.forEach(function(s,i){if(account.sk.own.indexOf(i)<0)item(i,s[0],s[1]+' ('+s[2]+')',s[3])});
+ var o=draw('pgToko',head('TOKO GARUDA')+'<div class="bar" style="flex-wrap:wrap">'+T.map(function(n,i){return '<button data-t="'+i+'" class="'+(i===tab?'go':'')+'">'+n+'</button>'}).join('')+'<button data-e="1">🕺 EMOTE</button><button data-s="1">🐉 SPIN</button></div>'+(h?grid(4,h):'<p>Semua sudah kamu punya.</p>'),true);
+ each(o,'[data-t]',function(b){tab=+b.dataset.t;toko()});
+ each(o,'[data-e]',function(){o.remove();emoteShop()});each(o,'[data-s]',function(){o.remove();showSpin()});
+ each(o,'[data-b]',function(b){var i=+b.dataset.b,price=tab===0?ALLGUNS[i].cost||100:tab===1?800:tab===2?600:SK[i][3];
+  if(account.coin<price){say('Koin kurang');return}account.coin-=price;
+  if(tab===0)saveGuns(i);else{(tab===1?v.set:tab===2?v.char:account.sk.own).push(i);keep()}
+  say('Berhasil dibeli!');toko()})}
+
+// PRESET: pakai yang sudah dimiliki
+function preset(){var v=inv(),a='',b='',c='';
+ v.char.forEach(function(i){var on=curChar===i&&curSet<0;a+=card('data-c="'+i+'"','🧍',CHARS[i].n,on?'✔ DIPAKAI':'PAKAI',on)});
+ v.set.forEach(function(i){b+=card('data-s="'+i+'"','👕',SETS[i].n,curSet===i?'✔ DIPAKAI':'PAKAI',curSet===i)});
+ account.sk.own.forEach(function(i){var on=account.sk.use===i;c+=card('data-k="'+i+'"',SK[i][0],SK[i][1],SK[i][2],on)});
+ var o=draw('pgPreset',head('PRESET')+'<p>⚡ Karakter & skill</p>'+grid(4,c)+'<p>🧍 Penampilan</p>'+grid(4,a)+'<p>👕 Baju</p>'+(b?grid(4,b):'<p><small>Belum punya baju. Beli di Toko.</small></p>'),true);
+ function done(){saveAccount();applyChar();preset()}
+ each(o,'[data-c]',function(x){curChar=account.char=+x.dataset.c;curSet=account.set=-1;done()});
+ each(o,'[data-s]',function(x){curSet=account.set=+x.dataset.s;done()});
+ each(o,'[data-k]',function(x){account.sk.use=+x.dataset.k;done()})}
+
+var oGS=showGunShop;showGunShop=function(cs){if(cs)oGS(cs);else gudang()};
+[['.ff-side [data-act="toko"]',toko],['.ff-btns [data-act="preset"]',preset],['.ff-btns [data-act="vault"]',preset],['.ff-btns [data-act="senjata"]',gudang]].forEach(function(q){var e=document.querySelector(q[0]);if(e)e.onclick=q[1]});
+
+// TANGAN KOSONG
+var oEq=equipGun;equipGun=function(i){account.noGun=false;vm.visible=true;oEq(i)};
+var oHG=heroGun;heroGun=function(i){oHG(i);if(account.noGun&&hg){hero.torso.remove(hg);hg=null}};
+var oSh=shoot;shoot=function(){if(!account.noGun)oSh()};
+var oHud=hud;hud=function(){oHud();if(account.noGun)vm.visible=false};
+var oLob=showLobby;showLobby=function(){owned=new Set(account.owned||[0,6,14,18,23,26,27,28]);(account.evo||[]).forEach(function(k){owned.add(EVO+k)});
+ if(!owned.has(equipped))equipped=account.equipped=0;oLob();heroGun(equipped)};
+if(account.noGun)heroGun(equipped);
+
+// SKILL
+var oB=beginGame;beginGame=function(m){oB(m);vm.visible=!account.noGun;if(state==='play'){if(!account.noGun&&owned.has(equipped)&&m!=='cs'){WP=[ALLGUNS[equipped]];cur=0;ammo=[WP[0].mag];rebuildVM()}if(sk()===3){med+=2;gloo+=2}}};
 var oD=damage;damage=function(n){oD(sk()===0?n*.75:n)};
 var oU=updP;updP=function(dt){oU(dt);var s=sk();if(s===1){P.x+=vx*dt*.15;P.z+=vz*dt*.15}if(s===2&&hp>0)hp=Math.min(100,hp+2*dt)};
-var oE=end;end=function(w){var d=data();d.main++;d.kill+=kills;if(w)d.win++;saveAccount();oE(w)};
 })();
 
 // ===== SINKRON MABAR: emote lobi + satu pertandingan =====
