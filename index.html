@@ -1453,9 +1453,31 @@ function page(id,html){var o=$(id);if(o)o.remove();o=document.createElement('div
  o.addEventListener('pointerdown',function(e){e.stopPropagation()});var x=o.querySelector('.x');if(x)x.onclick=function(){o.remove()};return o}
 
 // 1. ANIMASI MASUK
-function intro(){var o=page('boot2','<svg viewBox="0 0 200 90" fill="#ffd84a"><path d="M100 30 L190 5 160 38 182 35 145 60 165 60 115 68 100 88 85 68 35 60 55 60 18 35 40 38 10 5Z"/><circle cx="100" cy="22" r="13"/></svg><b>GARUDA STRIKE</b><div class="pg"><i></i></div><div id="bt">Menyiapkan lobi…</div>');
- var p=0,bar=o.querySelector('i'),tx=['Menyiapkan lobi…','Memuat senjata…','Memanggil skuad…','Siap tempur!'];
- var iv=setInterval(function(){p+=2;bar.style.width=Math.min(p,100)+'%';o.querySelector('#bt').textContent=tx[Math.min(3,p/30|0)]+' '+Math.min(p,100)+'%';if(p>=112){clearInterval(iv);o.remove()}},45)}
+function intro(){if($('boot2'))$('boot2').remove();
+ var o=page('boot2','<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas><div style="position:absolute;top:8%;width:100%;text-align:center;font:italic 900 38px Impact,sans-serif;color:#ffd84a;text-shadow:3px 4px 0 #8a1f1f">GARUDA STRIKE</div><div style="position:absolute;bottom:6%;left:12%;right:12%;text-align:center"><div id="bt" style="font:900 22px Impact,sans-serif;margin-bottom:6px">0%</div><div style="height:10px;background:#000a;border-radius:6px;overflow:hidden"><i id="bi" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5a2a,#ffd84a)"></i></div></div>');
+ o.style.padding='0';var cv=o.querySelector('canvas'),g=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight,t0=performance.now(),u=Math.max(.6,H/400),gy=H*.76;
+ function line(a,b,c,d){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
+ function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()}
+ function soldier(x,y,dir,col,t,run,k){g.save();g.translate(x,y);g.scale(dir*u*k,u*k);g.lineCap='round';var w=run?Math.sin(t*11+x*.02)*13:8;
+  g.strokeStyle='#15151f';g.lineWidth=8;line(0,-30,w,0);line(0,-30,-w,0);
+  g.strokeStyle=col;g.lineWidth=17;line(0,-32,5,-56);
+  dot(8,-70,10,'#d9a577');dot(8,-74,10,'#2c3a24');
+  g.strokeStyle='#111';g.lineWidth=6;line(2,-52,42,-54);line(12,-52,10,-42);
+  g.strokeStyle='#d9a577';g.lineWidth=5;line(2,-52,22,-52);
+  if(((t*7+x*.05)%1)<.25){dot(48,-54,7,'#ffcf3a');dot(46,-54,3,'#fff')}g.restore()}
+ function frame(now){if(!o.isConnected)return;var t=(now-t0)/1000,p=Math.min(100,Math.floor(t/4*100));
+  var sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#1a1030');sky.addColorStop(.6,'#a8381f');sky.addColorStop(1,'#ff9a3a');g.fillStyle=sky;g.fillRect(0,0,W,H);
+  g.fillStyle='#22132a';for(var i=0;i<14;i++){var bw=W/14,bh=H*(.14+((i*37)%11)/55);g.fillRect(i*bw,gy-bh,bw-4,bh)}
+  g.fillStyle='#1b1210';g.fillRect(0,gy,W,H-gy);
+  var hx=(t*.18%1.3)*W*1.3-W*.2,hy=H*.28;g.fillStyle='#0c0c14';g.fillRect(hx-30*u,hy-9*u,55*u,20*u);g.fillRect(hx-75*u,hy-3*u,50*u,6*u);g.fillRect(hx-42*u*Math.abs(Math.cos(t*25)),hy-17*u,84*u*Math.abs(Math.cos(t*25)),3*u);
+  [.25,.55,.83].forEach(function(px,n){var a=(t*.8+n*.37)%1,x=W*px,r=a*60*u;g.globalAlpha=1-a;dot(x,gy-10,r,'#ff7a1a');dot(x,gy-18,r*.55,'#ffe259');dot(x+r*.3,gy-r,r*.6,'#3a2a2a');g.globalAlpha=1});
+  g.lineWidth=2*u;g.strokeStyle='#ffe98a';for(var b=0;b<8;b++){var f=(t*1.7+b*.13)%1,d=b%2?-1:1,bx=d>0?W*.1+f*W*.8:W*.9-f*W*.8,by=gy-50*u-(b*13%40)*u;line(bx,by,bx-d*22*u,by)}
+  var adv=Math.min(1,t/4)*W*.14;
+  soldier(W*.06+adv,gy+4,1,'#c0302a',t,true,1);soldier(W*.2+adv,gy+22*u,1,'#c0302a',t,true,1.15);soldier(W*.34,gy,1,'#8a2a22',t,false,.85);
+  soldier(W*.94-adv,gy+4,-1,'#2a5ab0',t,true,1);soldier(W*.8-adv,gy+22*u,-1,'#2a5ab0',t,true,1.15);soldier(W*.66,gy,-1,'#24447a',t,false,.85);
+  o.querySelector('#bt').textContent=p+'%';o.querySelector('#bi').style.width=p+'%';
+  if(t<4.5)requestAnimationFrame(frame);else o.remove()}
+ requestAnimationFrame(frame)}
 var oldEnter=window.__gsEnterLobby;window.__gsEnterLobby=function(){oldEnter();intro()};
 
 // 2. PILIH MODE
