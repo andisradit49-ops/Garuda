@@ -1380,7 +1380,7 @@ function showSpin(msg){
   if(k>=0){account.pity=0;out=give(k)}else{var c=[50,100,200][Math.random()*3|0];account.coin+=c;out='Dapat '+c+' koin'}
   keep();showSpin(out)}
  $('s1').onclick=function(){spin('dm',50)};$('s2').onclick=function(){spin('coin',500)}}
-var CODES={GARUDA2026:[500,2000],NAGAEVO:[1000,0],MABARYUK:[200,3000]};
+var CODES={GARUDA2026:[500,2000],DEVELOPERANDISRY:[10000,10000],NAGAEVO:[1000,0],MABARYUK:[200,3000]};
 function showCode(){
  openModal('<h2>🎟️ TUKAR KODE REDEEM</h2><input id="rc" placeholder="MASUKKAN KODE" maxlength="16" style="width:100%;padding:10px;text-transform:uppercase"><button class="act" id="rg">TUKAR</button>');
  $('rg').onclick=function(){var c=$('rc').value.trim().toUpperCase(),h=CODES.hasOwnProperty(c)&&CODES[c];
