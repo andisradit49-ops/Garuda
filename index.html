@@ -1677,16 +1677,16 @@ var oGS=showGunShop;showGunShop=function(cs){if(cs)oGS(cs);else gudang()};
 [['.ff-side [data-act="toko"]',toko],['.ff-btns [data-act="preset"]',function(){preset(false)}],['.ff-btns [data-act="vault"]',function(){preset(true)}],['.ff-btns [data-act="senjata"]',gudang]].forEach(function(q){var e=document.querySelector(q[0]);if(e)e.onclick=q[1]});
 
 // TANGAN KOSONG
-var oEq=equipGun;equipGun=function(i){account.noGun=false;vm.visible=true;oEq(i)};
+var oEq=equipGun;equipGun=function(i){account.noGun=false;oEq(i);vm.visible=state==='play'};
 var oHG=heroGun;heroGun=function(i){oHG(i);if(account.noGun&&hg){hg.parent.remove(hg);hg=null}};
 var oSh=shoot;shoot=function(){if(!account.noGun)oSh()};
 var oHud=hud;hud=function(){oHud();if(account.noGun)vm.visible=false};
 var oLob=showLobby;showLobby=function(){owned=new Set(account.owned||[0,6,14,18,23,26,27,28]);(account.evo||[]).forEach(function(k){owned.add(EVO+k)});
- if(!owned.has(equipped))equipped=account.equipped=0;oLob();heroGun(equipped)};
+ if(!owned.has(equipped))equipped=account.equipped=0;oLob();heroGun(equipped);vm.visible=false};
 if(account.noGun)heroGun(equipped);
 
 // SKILL
-var oB=beginGame;beginGame=function(m){oB(m);vm.visible=!account.noGun;if(state==='play'){if(!account.noGun&&owned.has(equipped)&&m!=='cs'){WP=[ALLGUNS[equipped]];cur=0;ammo=[WP[0].mag];rebuildVM()}if(sk()===3){med+=2;gloo+=2}}};
+var oB=beginGame;beginGame=function(m){oB(m);vm.visible=state==='play'&&!account.noGun;if(state==='play'){if(!account.noGun&&owned.has(equipped)&&m!=='cs'){WP=[ALLGUNS[equipped]];cur=0;ammo=[WP[0].mag];rebuildVM()}if(sk()===3){med+=2;gloo+=2}}};
 var oD=damage;damage=function(n){oD(sk()===0?n*.75:n)};
 var oU=updP;updP=function(dt){oU(dt);var s=sk();if(s===1){P.x+=vx*dt*.15;P.z+=vz*dt*.15}if(s===2&&hp>0)hp=Math.min(100,hp+2*dt)};
 })();
@@ -1695,7 +1695,8 @@ var oU=updP;updP=function(dt){oU(dt);var s=sk();if(s===1){P.x+=vx*dt*.15;P.z+=vz
 var SKILL=['Darah pulih sendiri','Isi peluru 40% lebih cepat','Kerusakan diterima -30%','Lari 20% lebih cepat','Lari menabrak musuh, tembakan +25%','Mulai dengan +2 medkit','Mulai dengan +3 gloo','Tembakan +15%'];
 function hold(h,w){var g=mkGun(w);g.rotation.x=Math.PI/2;g.position.set(0,-.3-.32*w.L,.14);h.fR.add(g);h.aR.rotation.set(-1.2,0,-.15);h.fR.rotation.x=-.4;h.aL.rotation.set(-1.3,0,.62);h.fL.rotation.x=-.35;return g}
 (function(){
-var bare=false,loot=[],cabin=null,riders=[],rings=[],ramCd=0;
+var bare=false,loot=[],cabin=null,riders=[],rings=[],ramCd=0,atk=null;
+var oAtk=updE;updE=function(e,dt){atk=e;oAtk(e,dt);atk=null};
 function br(){return state==='play'&&mode==='rank'}
 window.__bare=function(){return (bare&&br())||!!account.noGun};
 function clear(){loot.forEach(function(l){scene.remove(l.m)});loot=[];if(cabin){scene.remove(cabin);cabin=null}riders.forEach(function(r){scene.remove(r)});riders=[];
@@ -1736,7 +1737,7 @@ var oPk=pickTarget;pickTarget=function(e){var r=oPk(e);return r&&r.target&&r.tar
 
 var oSh=shoot;shoot=function(){if(bare)return;var w=WP[cur];if(!w)return;var d=w.dmg,m=curChar===4?1.25:curChar===7?1.15:1;w.dmg=d*m;oSh();w.dmg=d};
 var oR=reload;reload=function(){var was=rl;oR();if(curChar===1&&was<=0&&rl>0){rl*=.6;rlT=rl}};
-var oD=damage;damage=function(n){if(rings.some(function(r){return Math.hypot(P.x-r.x,P.z-r.z)<1.8}))return;oD(curChar===2?n*.7:n)};
+var oD=damage;damage=function(n){if(atk&&rings.some(function(r){return Math.hypot(P.x-r.x,P.z-r.z)<1.8&&(atk.x-r.x)*r.fx+(atk.z-r.z)*r.fz>0}))return;oD(curChar===2?n*.7:n)};
 var oB=beginGame;beginGame=function(m){oB(m);if(state==='play'){if(curChar===5)med+=2;if(curChar===6)gloo+=3}};
 
 var oU=updP;updP=function(dt){oU(dt);
@@ -1755,9 +1756,9 @@ var oH=hud;hud=function(){oH();if(bare&&br())vm.visible=false};
 // GLOO LINGKARAN
 placeWall=function(){if(gloo<=0||gcd>0||state!=='play'||py>0)return;gloo--;gcd=.8;
  var g=new THREE.Group(),R=1.7,m=new THREE.MeshLambertMaterial({color:0x5ad2ff,transparent:true,opacity:.6,emissive:0x1a6a9a,side:THREE.DoubleSide}),ob=[];
- for(var i=0;i<10;i++){var a=i/10*T,p=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.35,.2),m);p.position.set(Math.sin(a)*R,.68,Math.cos(a)*R);p.rotation.y=a;g.add(p);
+ for(var i=0;i<7;i++){var a=yaw+Math.PI+(i-3)/6*Math.PI*.95,p=new THREE.Mesh(new THREE.BoxGeometry(.92,1.35,.2),m);p.position.set(Math.sin(a)*R,.68,Math.cos(a)*R);p.rotation.y=a;g.add(p);
   var o={x:P.x+Math.sin(a)*R,z:P.z+Math.cos(a)*R,r:.5,wall:true};ob.push(o);obst.push(o)}
- g.position.set(P.x,0,P.z);scene.add(g);rings.push({g:g,ob:ob,x:P.x,z:P.z,life:12})};
+ g.position.set(P.x,0,P.z);scene.add(g);rings.push({g:g,ob:ob,x:P.x,z:P.z,fx:-Math.sin(yaw),fz:-Math.cos(yaw),life:12})};
 })();
 
 // ===== SINKRON MABAR: emote lobi + satu pertandingan =====
