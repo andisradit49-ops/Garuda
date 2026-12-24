@@ -194,6 +194,8 @@ h1.win{color:var(--gold);font-size:clamp(50px,12vw,100px)}
 #pfDm{display:none}
 .act{margin:4px;padding:10px 14px;border:0;border-radius:8px;background:linear-gradient(#ffe259,#ffa751);color:#3a2400;font:900 13px system-ui}
 #log{display:none}
+#modal,#modal *{touch-action:pan-y}
+.ff-btns [data-act="vault"]{display:none}
 .ff-quest,#ffModeCard{display:none!important}
 .fx,.fx *{touch-action:pan-y}
 .ff-side #btnFire{position:absolute;left:142px;top:92px;width:112px;height:56px;justify-content:center;text-align:center;border:2px solid #ffd84a;background:linear-gradient(135deg,#ff8a1f,#c01f3a);font:italic 900 13px Impact,sans-serif;animation:fire 1.4s ease-in-out infinite}
@@ -1649,33 +1651,29 @@ function gudang(){var left=card('data-n="1"','✋','Tangan Kosong',account.noGun
 
 // TOKO: hanya yang belum dimiliki
 var tab=0;
-function toko(){var v=inv(),h='',T=['🔫 SENJATA','👕 BAJU','🧍 PENAMPILAN','⚡ KARAKTER'];
+function toko(){var v=inv(),h='',T=['🔫 SENJATA','⚡ KARAKTER'];
  function item(i,icon,n,price){h+=card('data-b="'+i+'"',icon,n,'🪙 '+price,false)}
  if(tab===0)ALLGUNS.forEach(function(w,i){if(i<EVO&&!owned.has(i))item(i,'🔫',w.n,w.cost||100)});
- if(tab===1)SETS.forEach(function(s,i){if(v.set.indexOf(i)<0)item(i,'👕',s.n,800)});
- if(tab===2)CHARS.forEach(function(s,i){if(v.char.indexOf(i)<0)item(i,'🧍',s.n,600)});
- if(tab===3)SK.forEach(function(s,i){if(account.sk.own.indexOf(i)<0)item(i,s[0],s[1]+' ('+s[2]+')',s[3])});
+ if(tab===1)SK.forEach(function(s,i){if(account.sk.own.indexOf(i)<0)item(i,s[0],s[1]+' ('+s[2]+')',s[3])});
  var o=draw('pgToko',head('TOKO GARUDA')+'<div class="bar" style="flex-wrap:wrap">'+T.map(function(n,i){return '<button data-t="'+i+'" class="'+(i===tab?'go':'')+'">'+n+'</button>'}).join('')+'<button data-e="1">🕺 EMOTE</button><button data-s="1">🐉 SPIN</button></div>'+(h?grid(4,h):'<p>Semua sudah kamu punya.</p>'),true);
  each(o,'[data-t]',function(b){tab=+b.dataset.t;toko()});
  each(o,'[data-e]',function(){o.remove();emoteShop()});each(o,'[data-s]',function(){o.remove();showSpin()});
- each(o,'[data-b]',function(b){var i=+b.dataset.b,price=tab===0?ALLGUNS[i].cost||100:tab===1?800:tab===2?600:SK[i][3];
+ each(o,'[data-b]',function(b){var i=+b.dataset.b,price=tab===0?ALLGUNS[i].cost||100:SK[i][3];
   if(account.coin<price){say('Koin kurang');return}account.coin-=price;
-  if(tab===0)saveGuns(i);else{(tab===1?v.set:tab===2?v.char:account.sk.own).push(i);keep()}
+  if(tab===0)saveGuns(i);else{account.sk.own.push(i);keep()}
   say('Berhasil dibeli!');toko()})}
 
-// PRESET: pakai yang sudah dimiliki
-function preset(){var v=inv(),a='',b='',c='';
- v.char.forEach(function(i){var on=curChar===i&&curSet<0;a+=card('data-c="'+i+'"','🧍',CHARS[i].n,on?'✔ DIPAKAI':'PAKAI',on)});
- v.set.forEach(function(i){b+=card('data-s="'+i+'"','👕',SETS[i].n,curSet===i?'✔ DIPAKAI':'PAKAI',curSet===i)});
- account.sk.own.forEach(function(i){var on=account.sk.use===i;c+=card('data-k="'+i+'"',SK[i][0],SK[i][1],SK[i][2],on)});
- var o=draw('pgPreset',head('PRESET')+'<p>⚡ Karakter & skill</p>'+grid(4,c)+'<p>🧍 Penampilan</p>'+grid(4,a)+'<p>👕 Baju</p>'+(b?grid(4,b):'<p><small>Belum punya baju. Beli di Toko.</small></p>'),true);
- function done(){saveAccount();applyChar();preset()}
- each(o,'[data-c]',function(x){curChar=account.char=+x.dataset.c;curSet=account.set=-1;done()});
- each(o,'[data-s]',function(x){curSet=account.set=+x.dataset.s;done()});
- each(o,'[data-k]',function(x){account.sk.use=+x.dataset.k;done()})}
-
+// PRESET model lama: semua penampilan & baju bisa dipakai, plus skill milikmu
+function preset(){inv();openModal('<h2>PRESET</h2><p>🧍 Karakter</p><div class="grid" id="prC"></div><p>👕 Set baju</p><div class="grid" id="prS"></div><p>⚡ Skill</p><div class="grid" id="prK"></div>');
+ var u=account.use||(account.use={}),salju=!!(account.fp&&account.fp.claimed.indexOf(8)>=0),pakaiSalju=salju&&u.set!==false;
+ function add(box,col,icon,name,on,f){var d=document.createElement('div');d.className='card'+(on?' on':'');d.innerHTML='<div class="prev" style="background:'+col+'">'+icon+'</div>'+name;d.onclick=function(){f();saveAccount();applyChar();preset()};$(box).appendChild(d)}
+ function hex(c){return 'linear-gradient(135deg,#'+c.sh.toString(16)+',#'+c.pa.toString(16)+')'}
+ CHARS.forEach(function(c,i){add('prC',hex(c),'🧍',c.n,!pakaiSalju&&curChar===i&&curSet<0,function(){u.set=false;curChar=account.char=i;curSet=account.set=-1})});
+ if(salju)add('prS','linear-gradient(135deg,#8fd8ff,#eef6ff)','❄️','Bundel Salju',pakaiSalju,function(){u.set=true});
+ SETS.forEach(function(c,i){add('prS',hex(c),'👕',c.n,!pakaiSalju&&curSet===i,function(){u.set=false;curSet=account.set=i})});
+ account.sk.own.forEach(function(i){add('prK','#26304a',SK[i][0],SK[i][1]+'<br><small>'+SK[i][2]+'</small>',account.sk.use===i,function(){account.sk.use=i})})}
 var oGS=showGunShop;showGunShop=function(cs){if(cs)oGS(cs);else gudang()};
-[['.ff-side [data-act="toko"]',toko],['.ff-btns [data-act="preset"]',preset],['.ff-btns [data-act="vault"]',preset],['.ff-btns [data-act="senjata"]',gudang]].forEach(function(q){var e=document.querySelector(q[0]);if(e)e.onclick=q[1]});
+[['.ff-side [data-act="toko"]',toko],['.ff-btns [data-act="preset"]',preset],['.ff-btns [data-act="senjata"]',gudang]].forEach(function(q){var e=document.querySelector(q[0]);if(e)e.onclick=q[1]});
 
 // TANGAN KOSONG
 var oEq=equipGun;equipGun=function(i){account.noGun=false;vm.visible=true;oEq(i)};
