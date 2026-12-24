@@ -194,6 +194,7 @@ h1.win{color:var(--gold);font-size:clamp(50px,12vw,100px)}
 #pfDm{display:none}
 .act{margin:4px;padding:10px 14px;border:0;border-radius:8px;background:linear-gradient(#ffe259,#ffa751);color:#3a2400;font:900 13px system-ui}
 #log{display:none}
+.ff-quest,#ffModeCard{display:none!important}
 .fx,.fx *{touch-action:pan-y}
 .ff-side #btnFire{position:absolute;left:142px;top:92px;width:112px;height:56px;justify-content:center;text-align:center;border:2px solid #ffd84a;background:linear-gradient(135deg,#ff8a1f,#c01f3a);font:italic 900 13px Impact,sans-serif;animation:fire 1.4s ease-in-out infinite}
 @keyframes fire{50%{box-shadow:0 0 16px #ff9a2a}}
@@ -1527,7 +1528,7 @@ function profil(){var o=page('pgProf','<div class="bar"><h2>PROFIL</h2><button c
  o.querySelector('#cp').onclick=function(){try{navigator.clipboard.writeText(account.uid);say('ID disalin')}catch(e){say('ID: '+account.uid)}};
  o.querySelector('#sv').onclick=function(){var v=o.querySelector('#nm').value.trim();if(v.length<3){say('Nama minimal 3 karakter');return}account.name=v.slice(0,16);saveAccount();$('lobbyName').textContent=account.name;renderSquad();profil()};
  o.querySelector('#lk').onclick=function(){account.likes=(account.likes||0)+1;saveAccount();profil()}}
-showProfile=profil;showSpin=spinPage;
+showProfile=profil;showSpin=spinPage;window.__page=page;
 function fp(){if(!account.fp)account.fp={xp:0,claimed:[]};return account.fp}
 var oldEnd=end;end=function(win){fp().xp+=win?150:80;saveAccount();oldEnd(win)};
 function passPage(){var d=fp(),tier=Math.min(10,d.xp/100|0),h='';
@@ -1621,6 +1622,31 @@ function gear(){if(!account.use)account.use={};var u=account.use,set=has(8)&&u.s
 var applyChar0=applyChar;applyChar=function(){gear()};
 var oBegin2=beginGame;beginGame=function(m){board.visible=false;oBegin2(m)};
 window.__gear=gear;window.__zone=function(){return zone};gear();
+})();
+
+// ===== MISI, SKILL KARAKTER, TOKO =====
+(function(){
+var page=window.__page;
+var SK=[['🛡️','Arga','Baja','Kerusakan diterima -25%',0],['⚡','Sinta','Kilat','Lari 15% lebih cepat',1500],['💚','Bima','Pulih','Darah pulih 2 per detik',2500],['🎒','Rara','Bekal','Mulai dengan +2 medkit dan +2 gloo',2000]];
+function data(){var d=new Date().toDateString();if(!account.ms||account.ms.d!==d)account.ms={d:d,main:0,kill:0,win:0,got:[]};if(!account.sk)account.sk={own:[0],use:0};return account.ms}
+function sk(){data();return account.sk.use}
+var MS=[['main',2,'Selesaikan 2 pertandingan',500,0],['kill',10,'Kalahkan 10 musuh',800,0],['win',1,'Menangkan 1 pertandingan',0,100]];
+function misi(){var d=data(),o=page('pgMisi','<div class="bar"><h2>MISI HARIAN</h2><button class="x">✕</button></div>'+MS.map(function(m,i){var n=Math.min(d[m[0]],m[1]),got=d.got.indexOf(i)>=0;
+ return '<div class="bar" style="background:#ffffff14;border-radius:8px;padding:10px"><div style="flex:1">'+m[2]+'<br><small>'+n+'/'+m[1]+' · '+(m[3]?'🪙 '+m[3]:'💎 '+m[4])+'</small></div><button data-i="'+i+'" class="go"'+(got||n<m[1]?' disabled':'')+'>'+(got?'✔ DIAMBIL':'AMBIL')+'</button></div>'}).join('')+'<small>Misi diulang setiap hari.</small>');
+ o.querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){var i=+b.dataset.i;if(d.got.indexOf(i)>=0)return;d.got.push(i);account.coin+=MS[i][3];account.dm+=MS[i][4];keep();misi()}})}
+function karakter(){data();var a=account.sk,o=page('pgKar','<div class="bar"><h2>KARAKTER & SKILL</h2><span>🪙 '+account.coin+'</span><button class="x">✕</button></div><div class="cards" style="grid-template-columns:repeat(4,1fr)">'+SK.map(function(s,i){var own=a.own.indexOf(i)>=0;
+ return '<button data-k="'+i+'" class="'+(a.use===i?'on':'')+'"><span>'+s[0]+'</span>'+s[1]+' · '+s[2]+'<small>'+s[3]+'</small><small>'+(a.use===i?'✔ DIPAKAI':own?'PAKAI':'🪙 '+s[4])+'</small></button>'}).join('')+'</div>');
+ o.querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){var i=+b.dataset.k;if(a.own.indexOf(i)<0){if(account.coin<SK[i][4]){say('Koin kurang');return}account.coin-=SK[i][4];a.own.push(i)}a.use=i;keep();karakter()}})}
+function toko(){var T=[['🔫','SENJATA',function(){showGunShop(false)}],['🕺','EMOTE',emoteShop],['👕','BAJU',showSetModal],['🧍','PENAMPILAN',showCharModal],['⚡','SKILL',karakter],['🐉','SPIN',function(){showSpin()}]];
+ var o=page('pgToko','<div class="bar"><h2>TOKO GARUDA</h2><span>🪙 '+account.coin+' 💎 '+account.dm+'</span><button class="x">✕</button></div><div class="cards">'+T.map(function(t,i){return '<button data-t="'+i+'"><span>'+t[0]+'</span>'+t[1]+'</button>'}).join('')+'</div>');
+ o.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){o.remove();T[+b.dataset.t][2]()}})}
+var side=document.querySelector('.ff-side');
+[['btnMisi','📋 MISI',46,misi],['btnSkill','⚡ KARAKTER',156,karakter]].forEach(function(q){var b=document.createElement('button');b.type='button';b.id=q[0];b.textContent=q[1];b.style.cssText='position:absolute;left:142px;top:'+q[2]+'px;width:112px;height:34px;justify-content:center';b.onclick=q[3];side.appendChild(b)});
+var tk=side.querySelector('[data-act="toko"]');if(tk)tk.onclick=toko;
+var oB=beginGame;beginGame=function(m){oB(m);if(state==='play'&&sk()===3){med+=2;gloo+=2}};
+var oD=damage;damage=function(n){oD(sk()===0?n*.75:n)};
+var oU=updP;updP=function(dt){oU(dt);var s=sk();if(s===1){P.x+=vx*dt*.15;P.z+=vz*dt*.15}if(s===2&&hp>0)hp=Math.min(100,hp+2*dt)};
+var oE=end;end=function(w){var d=data();d.main++;d.kill+=kills;if(w)d.win++;saveAccount();oE(w)};
 })();
 
 // ===== SINKRON MABAR: emote lobi + satu pertandingan =====
@@ -1759,5 +1785,9 @@ function startGame2D(){
   }
   loop();
 }
+</script>
+<script>
+(function(){var p=document.getElementById('loginStep1');var b=document.createElement('button');b.type='button';b.className='btn-fb';b.id='btnTamu';b.textContent='MAIN SEBAGAI TAMU';b.style.pointerEvents='auto';
+b.onclick=function(){if(account.type==='guest'&&account.uid){enterLobby();return}pendingType='guest';showLoginStep(2)};p.insertBefore(b,document.getElementById('loginWarn'))})();
 </script>
 </body></html>
