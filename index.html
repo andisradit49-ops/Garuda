@@ -194,6 +194,7 @@ h1.win{color:var(--gold);font-size:clamp(50px,12vw,100px)}
 #pfDm{display:none}
 .act{margin:4px;padding:10px 14px;border:0;border-radius:8px;background:linear-gradient(#ffe259,#ffa751);color:#3a2400;font:900 13px system-ui}
 #log{display:none}
+#rot{position:fixed!important;inset:0;z-index:99999!important;background:#0b1020!important;color:#fff;text-align:center;align-content:center;justify-content:center;align-items:center;padding:24px;font:700 18px system-ui}
 #modal,#modal *{touch-action:pan-y}
 .ff-quest,#ffModeCard{display:none!important}
 .fx,.fx *{touch-action:pan-y}
@@ -322,7 +323,7 @@ h1.win{color:var(--gold);font-size:clamp(50px,12vw,100px)}
 </div>
 
 <div class="ov" id="end" hidden><h1 id="et"></h1><p id="es"></p><button class="big" id="again" type="button">KEMBALI KE LOBI</button></div>
-<div id="rot">Ketuk layar untuk mode mendatar. Kalau belum berubah, buka di Chrome atau putar HP.</div>
+<div id="rot"><div>📱🔄<br><br>Aktifkan <b>Putar otomatis</b> di HP, lalu putar HP ke samping.<br><br><small>Atau ketuk layar ini.</small></div></div>
 
 <script>
 // ===== LOG + ERROR HANDLER (dipasang paling awal) =====
@@ -1479,14 +1480,14 @@ function intro(){if($('boot2'))$('boot2').remove();
  function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
  function line(c,w,p){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();p.forEach(function(q,n){g[n?'lineTo':'moveTo'](q[0],q[1])});g.stroke()}
  function gift(x,y,z,c,a){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=c;g.fillRect(-z/2,-z/2,z,z);g.fillStyle='#fff';g.fillRect(-z/10,-z/2,z/5,z);g.fillRect(-z/2,-z*.62,z,z*.24);dot(-z*.18,-z*.7,z*.16,'#fff');dot(z*.18,-z*.7,z*.16,'#fff');g.restore()}
- function frame(now){if(!o.isConnected)return;var t=(now-t0)/1000,p=Math.min(100,Math.floor(t/4*100));
+ function frame(now){if(!o.isConnected)return;if(innerHeight>innerWidth)t0=now;var t=(now-t0)/1000,p=Math.min(100,Math.floor(t/9*100));
   if(cv.width!==innerWidth||cv.height!==innerHeight){cv.width=innerWidth;cv.height=innerHeight}W=cv.width;H=cv.height;var u=H/400,b=Math.sin(t*2)*7*u;
   var sky=g.createLinearGradient(0,0,W*.3,H);sky.addColorStop(0,'#0b1140');sky.addColorStop(.55,'#2a4a9a');sky.addColorStop(1,'#3a1650');g.fillStyle=sky;g.fillRect(0,0,W,H);
   for(var a=0;a<3;a++){var pts=[];for(var x=0;x<=W;x+=W/20)pts.push([x,H*(.14+a*.09)+Math.sin(x/W*7+t+a*2)*22*u]);line(a%2?'#8a6aff33':'#4affd033',22*u,pts)}
   g.save();g.translate(W*.66,H*.4+b*.4);g.scale(u,u);g.shadowColor='#8ae8ff';g.shadowBlur=30;
   [-1,1].forEach(function(d){for(var f=0;f<6;f++)poly(f%2?'#bfeaff':'#7ac4ee',[[d*25,10+f*8],[d*(195-f*18),-115+f*42+Math.sin(t*2)*9],[d*(150-f*16),-62+f*40]])});
   poly('#d8f6ff',[[0,-55],[48,10],[22,115],[0,150],[-22,115],[-48,10]]);dot(0,-80,34,'#e8fbff');poly('#9fdcff',[[-28,-100],[-18,-150],[-4,-112],[8,-158],[16,-108],[36,-138],[30,-92]]);poly('#ffc93a',[[-8,-78],[20,-72],[2,-52]]);dot(-12,-86,4,'#1a4a8a');dot(14,-86,4,'#1a4a8a');g.restore();
-  g.save();var jt=Math.min(1,t/2.8),je=1-Math.pow(1-jt,3);g.translate(W*(.2+.2*je),-H*.2+H*.77*je+b*je);g.scale(u*1.25,u*1.25);g.rotate(-.12+(1-je)*.7);if(jt<1)[-60,0,60].forEach(function(x){line('#ffffff66',3,[[x-30,-110],[x-55,-190]])});
+  g.save();var jt=Math.min(1,t/6),je=1-Math.pow(1-jt,3);g.translate(W*(.2+.2*je),-H*.2+H*.77*je+b*je);g.scale(u*1.25,u*1.25);g.rotate(-.12+(1-je)*.7);if(jt<1)[-60,0,60].forEach(function(x){line('#ffffff66',3,[[x-30,-110],[x-55,-190]])});
   poly('#cfefff',[[-110,48],[95,34],[125,22],[92,55],[-80,62]]);
   line('#1c2a4a',24,[[-4,0],[34,-4],[30,38]]);line('#27406e',26,[[-8,4],[-48,12],[-36,40]]);dot(-32,46,13,'#ff7a2a');dot(33,44,13,'#ff7a2a');
   line('#e8531f',36,[[-6,0],[4,-42]]);line('#1c2a4a',9,[[1,-20],[4,-44]]);line('#e8531f',15,[[-4,-38],[-48,-26],[-66,-44]]);line('#e8531f',15,[[8,-40],[46,-54],[70,-78]]);dot(-68,-47,9,'#222');dot(72,-81,9,'#222');
@@ -1494,7 +1495,7 @@ function intro(){if($('boot2'))$('boot2').remove();
   [[.1,.36,54,'#c02a3a'],[.9,.58,46,'#b8243a'],[.83,.82,80,'#1f8a5a'],[.04,.86,92,'#b98a3a'],[.27,.13,24,'#c02a3a']].forEach(function(q,n){gift(W*q[0],H*q[1]+Math.sin(t*1.6+n)*9*u,q[2]*u,q[3],Math.sin(t+n)*.2+(n%2?.25:-.3))});
   for(var k=0;k<90;k++)dot((k*137.5+t*(8+k%5*6))%W,(k*71.3+t*(18+k%7*9))%H,(1+k%3*.7)*u,'#ffffffb0');
   o.querySelector('#bt').textContent=p+'%';o.querySelector('#bi').style.width=p+'%';
-  if(t<4.5)requestAnimationFrame(frame);else o.remove()}
+  if(t<9.5)requestAnimationFrame(frame);else o.remove()}
  requestAnimationFrame(frame)}
 // LAYAR MENDATAR OTOMATIS (butuh satu ketukan)
 function mendatar(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f)return;
@@ -1648,7 +1649,9 @@ function gudang(){var left=card('data-n="1"','✋','Tangan Kosong',account.noGun
  ALLGUNS.forEach(function(w,i){var use=!account.noGun&&equipped===i,has=owned.has(i);
   if(i<EVO){if(has)left+=card('data-g="'+i+'"','🔫',w.n,use?'✔ DIPAKAI':w.cat+' · DMG '+w.dmg,use)}
   else right+=card(has?'data-g="'+i+'"':'disabled',has?'🔥':'🔒',w.n,use?'✔ DIPAKAI':has?'PAKAI':'Dapatkan di Spin',use)});
+ if(owned.has(EVO))right+=card('data-u="1"','⬆️','UPGRADE AK47','Level '+window.__lv()+'/7',false);
  var o=draw('pgGudang',head('GUDANG SENJATA')+'<div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;align-items:start"><div><p>SENJATA</p>'+grid(3,left)+'</div><div><p>🐉 EVO</p>'+grid(1,right)+'</div></div>',true);
+ each(o,'[data-u]',function(){o.remove();window.__evo()});
  each(o,'[data-g]',function(b){equipGun(+b.dataset.g);gudang()});
  each(o,'[data-n]',function(){account.noGun=true;saveAccount();heroGun(equipped);say('Tangan kosong');gudang()})}
 
@@ -1857,15 +1860,16 @@ var STONE=[0,1,2,3,4,5,6],evoAnim=0;
 var INFO=['Polosan','Biru + sayap kecil','Sayap sedang','Sayap besar + kepala naga','Efek api biru','Damage +40%','Bentuk naga penuh + Emote Gelap'];
 function batu(){var p=window.__page('pgBatu','<div class="bar"><h2>💠 BATU EVO</h2><span>💎 '+(account.dm||0)+' · 💠 '+(account.stone||0)+'</span><button class="x">✕</button></div><div class="cards" style="grid-template-columns:repeat(3,1fr)">'+[[1,90],[5,400],[21,1500]].map(function(q){return '<button data-q="'+q.join(',')+'" style="align-items:center;justify-content:center"><span>💠</span>'+q[0]+' Batu<small>💎 '+q[1]+'</small></button>'}).join('')+'</div>');
  p.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){var q=b.dataset.q.split(',');if((account.dm||0)<+q[1]){say('DM kurang');return}account.dm-=+q[1];account.stone=(account.stone||0)+ +q[0];keep();say('+'+q[0]+' Batu Evo');batu()}})}
-window.__batu=batu;
+window.__batu=batu;window.__evo=function(){evoPage()};window.__lv=lv;
 function evoPage(flash){closeModal();var has=owned.has(EVO),l=lv(),max=l>=7,dots='';
  for(var i=1;i<=7;i++)dots+='<b style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid '+(i===l?'#ffc93a':'#ffffff44')+';background:'+(i<=l&&has?'#1f6fd0':'#0007')+'">'+i+'</b>';
  var p=window.__page('pgEvo','<div class="bar"><h2>AK47 · NAGA BIRU</h2><span>💠 '+(account.stone||0)+' · 💎 '+(account.dm||0)+'</span><button class="x">✕</button></div><canvas style="width:100%;height:48vh;flex:none"></canvas><div style="text-align:center">Level '+l+' · '+INFO[l-1]+(max?'':'<br><small>Berikutnya: '+INFO[l]+'</small>')+'</div><div style="display:flex;gap:8px;justify-content:center">'+dots+'</div><div class="bar" style="justify-content:center">'+
-  (!has?'<span>Dapatkan AK47 Evo di Spin dulu</span>':(max?'<button class="go" data-a="emote">EMOTE GELAP</button>':'<button class="go" data-a="stone">UPGRADE 💠 '+STONE[l]+'</button><button class="go" data-a="dm">UPGRADE 💎 '+PRICE[l]+'</button>')+'<button data-a="use">PAKAI</button>')+'<button data-a="shop">BELI BATU</button></div>');
+  (!has?'<span>Dapatkan AK47 Evo di Spin dulu</span>':(max?'<button class="go" data-a="emote">EMOTE GELAP</button>':'<button class="go" data-a="stone">UPGRADE 💠 '+STONE[l]+'</button><button class="go" data-a="dm">UPGRADE 💎 '+PRICE[l]+'</button>')+'<button data-a="use">PAKAI</button>')+'<button data-a="shop">BELI BATU</button>'+(has&&l>1?'<button data-a="reset">ULANG KE LV 1</button>':'')+'</div>');
  if(flash){var f=document.createElement('div');f.style.cssText='position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#fff,#ffd84a 25%,transparent 70%)';p.appendChild(f);f.animate([{opacity:1,transform:'scale(.3)'},{opacity:0,transform:'scale(2)'}],{duration:900,fill:'forwards'})}
  p.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
-  if(a==='shop')return batu();if(a==='use'){equipGun(EVO);say('AK47 Evo dipakai');return}if(a==='emote'){p.remove();return dark()}
+  if(a==='shop')return batu();if(a==='reset'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='YAKIN? KETUK LAGI';return}account.evoLv=1;keep();heroGun(equipped);rebuildVM();vm.visible=false;return evoPage()}if(a==='use'){equipGun(EVO);say('AK47 Evo dipakai');return}if(a==='emote'){p.remove();return dark()}
   var key=a==='stone'?'stone':'dm',cost=a==='stone'?STONE[lv()]:PRICE[lv()];if((account[key]||0)<cost){say(a==='stone'?'Batu Evo kurang':'DM kurang');return}
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent='YAKIN? KETUK LAGI';return}
   account[key]-=cost;account.evoLv=lv()+1;keep();heroGun(equipped);rebuildVM();vm.visible=false;evoPage(true)}});
  // pratinjau 3D berputar
  var cv=p.querySelector('canvas');try{var r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),w=cv.clientWidth||600,h=cv.clientHeight||180;r.setSize(w,h,false);
@@ -1878,10 +1882,7 @@ function vault(){var v=$('btnVaultHidden');openModal('<h2>VAULT</h2><div id="vb"
  function row(t){var p=document.createElement('p');p.textContent=t;b.appendChild(p);var g=document.createElement('div');g.className='grid';b.appendChild(g);return g}
  function card(g,col,name,on,f){var d=document.createElement('div');d.className='card'+(on?' on':'');d.innerHTML='<div class="prev" style="background:'+col+'"></div>'+name;d.onclick=f;g.appendChild(d)}
  function hex(n){return '#'+('000000'+n.toString(16)).slice(-6)}
- var has=owned.has(EVO),g=row('🐉 AK47 EVO NAGA'+(has?' · Level '+lv()+'/7':''));
- if(!has)card(g,'#333','Dapatkan di Spin',false,function(){});
- else{card(g,'#1f8fff','UPGRADE EVO',false,function(){evoPage()});
-  card(g,'#2a7be0','PAKAI',equipped===EVO&&!account.noGun,function(){equipGun(EVO);vault()});if(lv()>=7)card(g,'#20052f','EMOTE GELAP',false,dark)}
+ var g;
  var u=account.use||(account.use={}),k=account.look||(account.look={}),salju=account.fp&&account.fp.claimed.indexOf(8)>=0;
  g=row('👕 Baju');if(salju)card(g,'#bfeaff','Bundel Salju',u.set!==false,function(){u.set=true;saveAccount();applyChar();vault()});
  SETS.forEach(function(s,i){card(g,hex(s.sh),s.n,curSet===i&&!(salju&&u.set!==false),function(){u.set=false;curSet=account.set=i;saveAccount();applyChar();vault()})});
