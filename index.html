@@ -1658,8 +1658,9 @@ function toko(){var v=inv(),h='',T=['🔫 SENJATA'];
  function item(i,icon,n,price){h+=card('data-b="'+i+'"',icon,n,'🪙 '+price,false)}
  if(tab===0)ALLGUNS.forEach(function(w,i){if(i<EVO&&!owned.has(i))item(i,'🔫',w.n,w.cost||100)});
  if(tab===1)SK.forEach(function(s,i){if(account.sk.own.indexOf(i)<0)item(i,s[0],s[1]+' ('+s[2]+')',s[3])});
- var o=draw('pgToko',head('TOKO GARUDA')+'<div class="bar" style="flex-wrap:wrap">'+T.map(function(n,i){return '<button data-t="'+i+'" class="'+(i===tab?'go':'')+'">'+n+'</button>'}).join('')+'<button data-e="1">🕺 EMOTE</button><button data-s="1">🐉 SPIN</button></div>'+(h?grid(4,h):'<p>Semua sudah kamu punya.</p>'),true);
+ var o=draw('pgToko',head('TOKO GARUDA')+'<div class="bar" style="flex-wrap:wrap">'+T.map(function(n,i){return '<button data-t="'+i+'" class="'+(i===tab?'go':'')+'">'+n+'</button>'}).join('')+'<button data-bt="1">💠 BATU EVO</button><button data-e="1">🕺 EMOTE</button><button data-s="1">🐉 SPIN</button></div>'+(h?grid(4,h):'<p>Semua sudah kamu punya.</p>'),true);
  each(o,'[data-t]',function(b){tab=+b.dataset.t;toko()});
+ each(o,'[data-bt]',function(){o.remove();window.__batu()});
  each(o,'[data-e]',function(){o.remove();emoteShop()});each(o,'[data-s]',function(){o.remove();showSpin()});
  each(o,'[data-b]',function(b){var i=+b.dataset.b,price=tab===0?ALLGUNS[i].cost||100:SK[i][3];
   if(account.coin<price){say('Koin kurang');return}account.coin-=price;
@@ -1794,10 +1795,11 @@ var oSL=showLobby;showLobby=function(){oSL();look()};look();
 // AK47 EVO LEVEL 1-7
 var PRICE=[0,100,200,300,400,500,600];
 function lv(){return account.evoLv||1}
-var oMk=mkGun;mkGun=function(w){if(w!==ALLGUNS[EVO])return oMk(w);var l=lv(),g=oMk(Object.assign({},w,{c:l>=7?0x3a414f:0x1f8fff}));
+var oMk=mkGun;mkGun=function(w){if(w!==ALLGUNS[EVO])return oMk(w);var l=lv(),g=oMk(Object.assign({},w,{c:l>=7?0x3a414f:l===1?0x4a3a2a:0x1f8fff}));
  if(l>=7)return naga(g,w.L);
  function add(geo,c,x,y,z,glow){var o=new THREE.Mesh(geo,glow?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:glow,depthWrite:false}):M(c));o.position.set(x,y,z);g.add(o);return o}
- if(l>=2){var s=l>=4?.3:l===3?.21:.12;[-1,1].forEach(function(d){for(var f=0;f<3;f++){var o=add(new THREE.BoxGeometry(s*(1-f*.2),.014,.05),f?0x8fd8ff:0xffffff,d*(.04+s*(1-f*.2)/2),.05+f*.035,-f*.07);o.rotation.z=d*(.35+f*.25)}})}
+ if(l>=2){var s=l>=4?.36:l===3?.26:.16;[-1,1].forEach(function(d){var sh=new THREE.Shape();[[0,0],[.15,1],[-1.25,.85],[-.85,.55],[-1.15,.25],[-.6,.25],[-.3,0]].forEach(function(q,n){sh[n?'lineTo':'moveTo'](q[0]*s,q[1]*s)});
+  var o=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:0x5ac8ff,side:THREE.DoubleSide,transparent:true,opacity:.85}));o.position.set(d*.04,.05,.04);o.rotation.set(0,-Math.PI/2,0);var h=new THREE.Group();h.add(o);h.rotation.z=-d*.3;g.add(h)})}
  if(l>=4){add(new THREE.ConeGeometry(.07,.17,6),0x1f4fd0,0,.03,w.L*.5+.34).rotation.x=Math.PI/2;[-1,1].forEach(function(d){add(new THREE.SphereGeometry(.018,6,6),0xffd84a,d*.045,.065,w.L*.5+.32);add(new THREE.ConeGeometry(.018,.11,5),0xffffff,d*.045,.11,w.L*.5+.26).rotation.x=-.7})}
  if(l>=5)for(var i=0;i<(l>=7?22:10);i++)add(new THREE.SphereGeometry(rnd(.012,.028),6,6),l>=7&&i%2?0x3a0a5a:0x49c8ff,rnd(-.16,.16),rnd(-.08,.17),rnd(-w.L*.5,w.L*.6),.75);
  return g};
@@ -1842,13 +1844,34 @@ var oLA=lobbyAnim;lobbyAnim=function(dt){oLA(dt);if(!run)return;var t=run.t+=dt;
  var i=0;while(i<KF.length-2&&KF[i+1][0]<t)i++;var a=KF[i],b=KF[i+1],k=Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0])));k=k*k*(3-2*k);var v=a.map(function(x,n){return x+(b[n]-x)*k});
  var h=hero;h.g.rotation.y=0;h.aL.rotation.set(v[1],0,v[2]);h.aR.rotation.set(v[3],0,v[4]);h.fL.rotation.x=v[5];h.fR.rotation.x=v[6];h.lL.rotation.set(v[7],0,v[8]);h.lR.rotation.set(v[9],0,v[10]);h.sL.rotation.x=v[11];h.sR.rotation.x=v[12];h.hips.position.y=v[13];h.hips.rotation.z=0;h.g.position.y=.18+v[14];
  if(hg)hg.visible=t>1;h.g.updateMatrixWorld(true);
- run.hands.forEach(function(m){h[m.userData.j].localToWorld(m.position.set(0,-.3,0));m.visible=t<1;m.scale.setScalar(1+Math.sin(t*20)*.2)});
+ run.hands.forEach(function(m){h[m.userData.j].localToWorld(m.position.set(0,-.3,0));m.visible=false;m.scale.setScalar(1+Math.sin(t*20)*.2)});
  var storm=t>.5&&t<2.3;run.dim.style.opacity=storm?(Math.sin(t*40)>.8?.15:.55):0;
  var hand=h.fR.localToWorld(new THREE.Vector3(0,-.3,0)),x=hand.x,y=3.6;
  run.bolt.forEach(function(s,n){s.visible=storm;if(!storm)return;var ny=3.6-(n+1)/14*(3.6-hand.y),nx=n===13?hand.x:hand.x+rnd(-.22,.22),dx=nx-x,dy=ny-y;s.position.set((x+nx)/2,(y+ny)/2,hand.z);s.scale.y=Math.hypot(dx,dy)/.42;s.rotation.z=Math.atan2(-dx,dy)+Math.PI;x=nx;y=ny});
  run.p.forEach(function(p){var u=p.userData;u.a+=dt*(t>4?4:2);u.y=(u.y+dt*.9)%2.3;p.position.set(Math.cos(u.a)*u.r,u.y,Math.sin(u.a)*u.r);p.visible=t>.5});
  var d=run.dragon;d.visible=t>2.4&&t<8.6;if(d.visible){var g=Math.min(1,(t-2.4)/1.2),f=t>6.4?t-6.4:0;d.position.set(hand.x+.25*(1-g),hand.y+.25+Math.sin(t*3)*.08,hand.z-.2+f*.45);d.scale.setScalar(.2+g*.8);d.children[0].rotation.y=Math.sin(t*7)*.5;d.children[1].rotation.y=-Math.sin(t*7)*.5}};
 var oBG=beginGame;beginGame=function(m){stop();oBG(m)};
+
+// LAYAR EVO GUN
+var STONE=[0,1,2,3,4,5,6],evoAnim=0;
+var INFO=['Polosan','Biru + sayap kecil','Sayap sedang','Sayap besar + kepala naga','Efek api biru','Damage +40%','Bentuk naga penuh + Emote Gelap'];
+function batu(){var p=window.__page('pgBatu','<div class="bar"><h2>💠 BATU EVO</h2><span>💎 '+(account.dm||0)+' · 💠 '+(account.stone||0)+'</span><button class="x">✕</button></div><div class="cards" style="grid-template-columns:repeat(3,1fr)">'+[[1,90],[5,400],[21,1500]].map(function(q){return '<button data-q="'+q.join(',')+'" style="align-items:center;justify-content:center"><span>💠</span>'+q[0]+' Batu<small>💎 '+q[1]+'</small></button>'}).join('')+'</div>');
+ p.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){var q=b.dataset.q.split(',');if((account.dm||0)<+q[1]){say('DM kurang');return}account.dm-=+q[1];account.stone=(account.stone||0)+ +q[0];keep();say('+'+q[0]+' Batu Evo');batu()}})}
+window.__batu=batu;
+function evoPage(flash){closeModal();var has=owned.has(EVO),l=lv(),max=l>=7,dots='';
+ for(var i=1;i<=7;i++)dots+='<b style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid '+(i===l?'#ffc93a':'#ffffff44')+';background:'+(i<=l&&has?'#1f6fd0':'#0007')+'">'+i+'</b>';
+ var p=window.__page('pgEvo','<div class="bar"><h2>AK47 · NAGA BIRU</h2><span>💠 '+(account.stone||0)+' · 💎 '+(account.dm||0)+'</span><button class="x">✕</button></div><canvas style="width:100%;height:48vh;flex:none"></canvas><div style="text-align:center">Level '+l+' · '+INFO[l-1]+(max?'':'<br><small>Berikutnya: '+INFO[l]+'</small>')+'</div><div style="display:flex;gap:8px;justify-content:center">'+dots+'</div><div class="bar" style="justify-content:center">'+
+  (!has?'<span>Dapatkan AK47 Evo di Spin dulu</span>':(max?'<button class="go" data-a="emote">EMOTE GELAP</button>':'<button class="go" data-a="stone">UPGRADE 💠 '+STONE[l]+'</button><button class="go" data-a="dm">UPGRADE 💎 '+PRICE[l]+'</button>')+'<button data-a="use">PAKAI</button>')+'<button data-a="shop">BELI BATU</button></div>');
+ if(flash){var f=document.createElement('div');f.style.cssText='position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#fff,#ffd84a 25%,transparent 70%)';p.appendChild(f);f.animate([{opacity:1,transform:'scale(.3)'},{opacity:0,transform:'scale(2)'}],{duration:900,fill:'forwards'})}
+ p.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
+  if(a==='shop')return batu();if(a==='use'){equipGun(EVO);say('AK47 Evo dipakai');return}if(a==='emote'){p.remove();return dark()}
+  var key=a==='stone'?'stone':'dm',cost=a==='stone'?STONE[lv()]:PRICE[lv()];if((account[key]||0)<cost){say(a==='stone'?'Batu Evo kurang':'DM kurang');return}
+  account[key]-=cost;account.evoLv=lv()+1;keep();heroGun(equipped);rebuildVM();vm.visible=false;evoPage(true)}});
+ // pratinjau 3D berputar
+ var cv=p.querySelector('canvas');try{var r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),w=cv.clientWidth||600,h=cv.clientHeight||180;r.setSize(w,h,false);
+  var sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,w/h,.05,20);c.position.set(0,.1,2.3);sc.add(new THREE.HemisphereLight(0xffffff,0x445577,1.6));var dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(1,2,3);sc.add(dl);
+  var g=mkGun(ALLGUNS[EVO]);sc.add(g);var id=++evoAnim;
+  (function spin(t){if(id!==evoAnim||!cv.isConnected){r.dispose();if(r.forceContextLoss)r.forceContextLoss();return}g.rotation.y=Math.PI/2+Math.sin((t||0)/900)*.5;r.render(sc,c);requestAnimationFrame(spin)})()}catch(e){}}
 
 // VAULT
 function vault(){var v=$('btnVaultHidden');openModal('<h2>VAULT</h2><div id="vb"></div>');var b=$('vb');
@@ -1857,7 +1880,7 @@ function vault(){var v=$('btnVaultHidden');openModal('<h2>VAULT</h2><div id="vb"
  function hex(n){return '#'+('000000'+n.toString(16)).slice(-6)}
  var has=owned.has(EVO),g=row('🐉 AK47 EVO NAGA'+(has?' · Level '+lv()+'/7':''));
  if(!has)card(g,'#333','Dapatkan di Spin',false,function(){});
- else{if(lv()<7)card(g,'#1f8fff','UPGRADE 💎 '+PRICE[lv()],false,function(){if((account.dm||0)<PRICE[lv()]){say('DM kurang');return}account.dm-=PRICE[lv()];account.evoLv=lv()+1;keep();heroGun(equipped);rebuildVM();vault()});
+ else{card(g,'#1f8fff','UPGRADE EVO',false,function(){evoPage()});
   card(g,'#2a7be0','PAKAI',equipped===EVO&&!account.noGun,function(){equipGun(EVO);vault()});if(lv()>=7)card(g,'#20052f','EMOTE GELAP',false,dark)}
  var u=account.use||(account.use={}),k=account.look||(account.look={}),salju=account.fp&&account.fp.claimed.indexOf(8)>=0;
  g=row('👕 Baju');if(salju)card(g,'#bfeaff','Bundel Salju',u.set!==false,function(){u.set=true;saveAccount();applyChar();vault()});
