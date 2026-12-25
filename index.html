@@ -1794,17 +1794,39 @@ var oSL=showLobby;showLobby=function(){oSL();look()};look();
 // AK47 EVO LEVEL 1-7
 var PRICE=[0,100,200,300,400,500,600];
 function lv(){return account.evoLv||1}
-var oMk=mkGun;mkGun=function(w){if(w!==ALLGUNS[EVO])return oMk(w);var l=lv(),g=oMk(Object.assign({},w,{c:0x1f8fff}));
+var oMk=mkGun;mkGun=function(w){if(w!==ALLGUNS[EVO])return oMk(w);var l=lv(),g=oMk(Object.assign({},w,{c:l>=7?0x3a414f:0x1f8fff}));
+ if(l>=7)return naga(g,w.L);
  function add(geo,c,x,y,z,glow){var o=new THREE.Mesh(geo,glow?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:glow,depthWrite:false}):M(c));o.position.set(x,y,z);g.add(o);return o}
  if(l>=2){var s=l>=4?.3:l===3?.21:.12;[-1,1].forEach(function(d){for(var f=0;f<3;f++){var o=add(new THREE.BoxGeometry(s*(1-f*.2),.014,.05),f?0x8fd8ff:0xffffff,d*(.04+s*(1-f*.2)/2),.05+f*.035,-f*.07);o.rotation.z=d*(.35+f*.25)}})}
  if(l>=4){add(new THREE.ConeGeometry(.07,.17,6),0x1f4fd0,0,.03,w.L*.5+.34).rotation.x=Math.PI/2;[-1,1].forEach(function(d){add(new THREE.SphereGeometry(.018,6,6),0xffd84a,d*.045,.065,w.L*.5+.32);add(new THREE.ConeGeometry(.018,.11,5),0xffffff,d*.045,.11,w.L*.5+.26).rotation.x=-.7})}
  if(l>=5)for(var i=0;i<(l>=7?22:10);i++)add(new THREE.SphereGeometry(rnd(.012,.028),6,6),l>=7&&i%2?0x3a0a5a:0x49c8ff,rnd(-.16,.16),rnd(-.08,.17),rnd(-w.L*.5,w.L*.6),.75);
  return g};
+// bentuk level 7: naga sisik abu, sayap tulang bermembran biru, tanduk dan aura ungu
+function naga(g,L){var scale=M(0x59616f),dark=M(0x262b35),blue=new THREE.MeshBasicMaterial({color:0x28c8ff}),white=M(0xf2ead8),skin=new THREE.MeshBasicMaterial({color:0x35bfff,transparent:true,opacity:.78,side:THREE.DoubleSide});
+ function add(geo,m,x,y,z,rx,p){var o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.x=rx||0;(p||g).add(o);return o}
+ function cone(r,h,m,x,y,z,rx,p){return add(new THREE.ConeGeometry(r,h,5),m,x,y,z,rx,p)}
+ var f=L*.5;
+ // leher dan kepala
+ add(new THREE.BoxGeometry(.09,.085,.2),scale,0,.02,f+.14);add(new THREE.BoxGeometry(.12,.1,.13),scale,0,.045,f+.28);
+ add(new THREE.BoxGeometry(.08,.045,.14),scale,0,.05,f+.4);add(new THREE.BoxGeometry(.065,.025,.13),dark,0,-.015,f+.38,.3);
+ [-1,1].forEach(function(d){add(new THREE.SphereGeometry(.018,8,6),blue,d*.062,.07,f+.31);
+  cone(.028,.2,blue,d*.05,.15,f+.19,-.95);cone(.018,.11,blue,d*.07,.09,f+.17,-1.35);cone(.012,.09,white,d*.045,-.01,f+.45,2.3);cone(.008,.05,white,d*.03,.015,f+.47,3.14)});
+ // duri punggung, sisik perut, kristal ekor
+ for(var i=0;i<8;i++){var z=f+.18-i*(L+.18)/8;cone(.022,.085,i%2?scale:dark,0,.095,z,-.6);add(new THREE.BoxGeometry(.075,.025,.07),white,0,-.045,z)}
+ for(var k=0;k<5;k++)cone(.03,.16,blue,(k-2)*.02,-.02+(k%2)*.07,-f-.06-(k%3)*.04,-1.9+k*.25);
+ // sayap
+ [-1,1].forEach(function(d){var w=new THREE.Group();w.position.set(d*.05,.07,.04);w.rotation.z=-d*.35;g.add(w);
+  var pts=[[0,0],[.06,.34],[-.5,.3],[-.34,.2],[-.46,.1],[-.27,.09],[-.3,-.02],[-.12,0]],sh=new THREE.Shape();pts.forEach(function(q,n){sh[n?'lineTo':'moveTo'](q[0],q[1])});
+  add(new THREE.ShapeGeometry(sh),skin,0,0,0,0,w).rotation.y=-Math.PI/2;
+  [[0,1],[1,2],[1,4],[1,6]].forEach(function(b){var a=pts[b[0]],c=pts[b[1]],dy=c[1]-a[1],dz=c[0]-a[0];add(new THREE.CylinderGeometry(.009,.015,Math.hypot(dy,dz),5),dark,0,(a[1]+c[1])/2,(a[0]+c[0])/2,Math.atan2(dz,dy),w)});
+  cone(.014,.08,white,0,.37,.075,.5,w)});
+ // aura ungu
+ for(var n=0;n<26;n++)add(new THREE.SphereGeometry(rnd(.012,.035),6,5),new THREE.MeshBasicMaterial({color:n%3?0x7a2aff:0x49c8ff,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}),rnd(-.15,.15),rnd(-.1,.3),rnd(-f-.3,f+.2));
+ return g}
 var oSh=shoot;shoot=function(){var w=WP[cur];if(w!==ALLGUNS[EVO]||lv()<6){oSh();return}var d=w.dmg;w.dmg=d*1.4;oSh();w.dmg=d};
 var fx=[],run=null;
 // urutan: [detik, aLx,aLz, aRx,aRz, fLx,fRx, lLx,lLz, lRx,lRz, sLx,sRx, tinggi pinggul, lompat]
-var KF=[[0,0,-.1,0,.1,-.2,-.2,0,0,0,0,0,0,.95,0],[1,-.9,-.5,-1.1,.3,-1.3,-1.4,-.8,-.25,.2,.25,1.1,.7,.72,0],[1.8,-2,-.9,-2.3,.7,-.6,-.4,-1.4,-.2,.5,.2,1.9,1.2,.95,.75],[2.6,-.5,-1,-.9,.9,-1,-1.1,-.5,-.6,-.1,.6,.8,.7,.7,0],
- [3.6,0,-.15,-.3,.2,-.2,-.3,0,-.1,0,.1,0,0,.95,0],[4.4,0,-.15,-2.85,.35,-.2,-.1,0,-.15,0,.15,0,0,.95,0],[6.6,0,-.15,-2.7,.4,-.2,-.2,0,-.15,0,.15,0,0,.95,0],[7.6,.1,-.2,-1.55,.05,-.2,-.05,.05,-.2,-.1,.2,0,0,.93,0],[10,.1,-.2,-1.55,.05,-.2,-.05,.05,-.2,-.1,.2,0,0,.93,0],[11,0,-.1,0,.1,-.2,-.2,0,0,0,0,0,0,.95,0]];
+var KF=[[0,0,-.1,0,.1,-.2,-.2,0,-.1,0,.1,0,0,.95,0],[.8,0,-.2,-2.85,.4,-.2,-.1,0,-.18,0,.18,0,0,.95,0],[2.3,0,-.2,-2.75,.45,-.2,-.1,0,-.18,0,.18,0,0,.95,0],[3.2,0,-.2,-.9,.75,-.2,-.8,0,-.18,0,.18,0,0,.95,0],[5.4,0,-.2,-.9,.75,-.2,-.8,0,-.18,0,.18,0,0,.95,0],[6.2,0,-.2,-2.1,.15,-.2,-.3,0,-.18,0,.18,0,0,.95,0],[7.4,0,-.2,-2.1,.15,-.2,-.3,0,-.18,0,.18,0,0,.95,0],[8.2,0,-.2,-.9,.75,-.2,-.8,0,-.18,0,.18,0,0,.95,0],[9.3,0,-.2,-.9,.75,-.2,-.8,0,-.18,0,.18,0,0,.95,0],[10,0,-.1,0,.1,-.2,-.2,0,-.1,0,.1,0,0,.95,0]];
 function glow(c,o){return new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending})}
 function add(m){scene.add(m);fx.push(m);return m}
 function stop(){if(!run)return;fx.forEach(function(o){scene.remove(o)});fx=[];run.dim.remove();run=null;hero.g.position.y=.18;heroGun(equipped)}
@@ -1816,16 +1838,16 @@ function dark(){closeModal();stop();startEmote(3);
  for(var b=0;b<14;b++){var s=add(new THREE.Mesh(new THREE.BoxGeometry(.05,.42,.02),glow(b%2?0xffffff:0x8a6aff,1)));run.bolt.push(s)}
  var dr=new THREE.Group();[-1,1].forEach(function(s){var sh=new THREE.Shape();sh.moveTo(0,0);[[.5,.55],[1.25,.75],[1,.3],[1.05,-.05],[.7,.1],[.55,-.25],[.35,.02],[0,-.15]].forEach(function(q){sh.lineTo(q[0]*s,q[1])});var w=new THREE.Mesh(new THREE.ShapeGeometry(sh),glow(0x1f7fff,.75));dr.add(w)});
  var h=new THREE.Mesh(new THREE.ConeGeometry(.12,.42,6),glow(0x8fd8ff,.95));h.rotation.x=Math.PI/2;h.position.z=.18;dr.add(h);run.dragon=add(dr)}
-var oLA=lobbyAnim;lobbyAnim=function(dt){oLA(dt);if(!run)return;var t=run.t+=dt;if(t>=11){stop();return}
+var oLA=lobbyAnim;lobbyAnim=function(dt){oLA(dt);if(!run)return;var t=run.t+=dt;if(t>=10){stop();return}
  var i=0;while(i<KF.length-2&&KF[i+1][0]<t)i++;var a=KF[i],b=KF[i+1],k=Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0])));k=k*k*(3-2*k);var v=a.map(function(x,n){return x+(b[n]-x)*k});
  var h=hero;h.g.rotation.y=0;h.aL.rotation.set(v[1],0,v[2]);h.aR.rotation.set(v[3],0,v[4]);h.fL.rotation.x=v[5];h.fR.rotation.x=v[6];h.lL.rotation.set(v[7],0,v[8]);h.lR.rotation.set(v[9],0,v[10]);h.sL.rotation.x=v[11];h.sR.rotation.x=v[12];h.hips.position.y=v[13];h.hips.rotation.z=0;h.g.position.y=.18+v[14];
- if(hg)hg.visible=t>4.9;h.g.updateMatrixWorld(true);
- run.hands.forEach(function(m){h[m.userData.j].localToWorld(m.position.set(0,-.3,0));m.visible=t<4;m.scale.setScalar(1+Math.sin(t*20)*.2)});
- var storm=t>4.4&&t<6.8;run.dim.style.opacity=storm?(Math.sin(t*40)>.8?.15:.55):0;
+ if(hg)hg.visible=t>1;h.g.updateMatrixWorld(true);
+ run.hands.forEach(function(m){h[m.userData.j].localToWorld(m.position.set(0,-.3,0));m.visible=t<1;m.scale.setScalar(1+Math.sin(t*20)*.2)});
+ var storm=t>.5&&t<2.3;run.dim.style.opacity=storm?(Math.sin(t*40)>.8?.15:.55):0;
  var hand=h.fR.localToWorld(new THREE.Vector3(0,-.3,0)),x=hand.x,y=3.6;
  run.bolt.forEach(function(s,n){s.visible=storm;if(!storm)return;var ny=3.6-(n+1)/14*(3.6-hand.y),nx=n===13?hand.x:hand.x+rnd(-.22,.22),dx=nx-x,dy=ny-y;s.position.set((x+nx)/2,(y+ny)/2,hand.z);s.scale.y=Math.hypot(dx,dy)/.42;s.rotation.z=Math.atan2(-dx,dy)+Math.PI;x=nx;y=ny});
- run.p.forEach(function(p){var u=p.userData;u.a+=dt*(t>4?4:2);u.y=(u.y+dt*.9)%2.3;p.position.set(Math.cos(u.a)*u.r,u.y,Math.sin(u.a)*u.r);p.visible=t>1});
- var d=run.dragon;d.visible=t>5.6;if(d.visible){var g=Math.min(1,(t-5.6)/1.5),f=t>8?t-8:0;d.position.set(hand.x+.25*(1-g),hand.y+.25+Math.sin(t*3)*.08,hand.z-.2+f*.45);d.scale.setScalar(.2+g*.8);d.children[0].rotation.y=Math.sin(t*7)*.5;d.children[1].rotation.y=-Math.sin(t*7)*.5}};
+ run.p.forEach(function(p){var u=p.userData;u.a+=dt*(t>4?4:2);u.y=(u.y+dt*.9)%2.3;p.position.set(Math.cos(u.a)*u.r,u.y,Math.sin(u.a)*u.r);p.visible=t>.5});
+ var d=run.dragon;d.visible=t>2.4&&t<8.6;if(d.visible){var g=Math.min(1,(t-2.4)/1.2),f=t>6.4?t-6.4:0;d.position.set(hand.x+.25*(1-g),hand.y+.25+Math.sin(t*3)*.08,hand.z-.2+f*.45);d.scale.setScalar(.2+g*.8);d.children[0].rotation.y=Math.sin(t*7)*.5;d.children[1].rotation.y=-Math.sin(t*7)*.5}};
 var oBG=beginGame;beginGame=function(m){stop();oBG(m)};
 
 // VAULT
