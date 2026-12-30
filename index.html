@@ -2183,7 +2183,7 @@ setInterval(function(){if(!AC||mati()||state!=='lobby'||AC.state!=='running'||do
   if(s%4===0)nada(120,.18,.9,'sine',40,t,mus);if(s%8===4)desis(5000,.13,.5,t,mus);if(s%2===1)desis(9000,.03,.25,t,mus);
   if(s%2===0)nada(BASS[bar]*(s%4?2:1),.2,.45,'sawtooth',0,t,mus);if(MEL[s])nada(MEL[s]*(bar===2?1.189:bar===3?.891:1),.16,.18,'square',0,t,mus);
   step++;next+=.125}
- if(Date.now()-chant>9000&&window.speechSynthesis){chant=Date.now();var u=new SpeechSynthesisUtterance('Garuda Strike! Garuda Strike!');u.lang='en-US';u.pitch=.6;u.rate=.9;u.volume=.8;speechSynthesis.speak(u)}},100);
+},100);
 // tombol suara
 var sb=document.createElement('button');sb.type='button';sb.id='btnSuara';sb.style.cssText='position:fixed;z-index:13;top:8px;right:140px;width:30px;height:30px;border-radius:8px;border:1px solid #fff6;background:#10131acc;font-size:14px;display:none';document.body.appendChild(sb);
 sb.onclick=function(e){e.stopPropagation();account.bisu=!account.bisu;saveAccount();if(mati()&&window.speechSynthesis)speechSynthesis.cancel()};
@@ -2238,6 +2238,34 @@ var oProf=showProfile;showProfile=function(){var tab='profil';
   var h=o.querySelector('h3');if(h)h.textContent=account.name;
   o.querySelectorAll('[data-p]').forEach(function(b){if(b.dataset.p===tab)b.className='go';b.onclick=function(){if(b.dataset.p==='ubah'){o.remove();oProf();return}tab=b.dataset.p;o.remove();gambar()}})}
  gambar()};
+})();
+
+// ===== BAN AKUN =====
+// Daftar ban tetap di file. Isi: 'ID': 0 (permanen) atau 'ID': Date.parse('2027-01-09T23:59:00+07:00')
+var DAFTAR_BAN={};
+(function(){
+var online={},dengar=null,untuk='',layar=null;
+function db(){try{var f=window.firebase;return f&&f.apps.length&&f.auth().currentUser&&f.firestore?f.firestore():null}catch(e){return null}}
+setInterval(function(){
+ var id=String(account.uid||''),d=db();
+ if(d&&id&&untuk!==id){untuk=id;if(dengar)dengar();dengar=d.collection('bans').doc(id).onSnapshot(function(s){var v=s.exists?s.data():null;if(v)online[id]=v.sampai;else delete online[id];account.ban=v?v.sampai:null;saveAccount()},function(){untuk=''})}
+ var s=id in online?online[id]:id in DAFTAR_BAN?DAFTAR_BAN[id]:account.ban;
+ var kena=id&&gelar(id)!=='G'&&s!=null&&(s===0||Date.now()<s);
+ if(!kena){if(layar){layar.remove();layar=null}return}
+ if(!layar){layar=document.createElement('div');layar.style.cssText='position:fixed;inset:0;z-index:100000;background:#0b0710f7;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:700 15px system-ui';document.body.appendChild(layar);if(state==='play')showLobby();closeModal()}
+ var sisa=s?Math.ceil((s-Date.now())/60000):0;
+ layar.innerHTML='<div><div style="font-size:42px">⛔</div><h2 style="color:#ff5a4a">AKUN INI TELAH DIBLOKIR</h2><p>'+(s===0?'Blokir permanen.':'Terbuka lagi dalam '+(sisa>=1440?Math.floor(sisa/1440)+' hari '+Math.floor(sisa%1440/60)+' jam':sisa>=60?Math.floor(sisa/60)+' jam '+sisa%60+' menit':sisa+' menit')+'.')+'</p><p>Kalau mau akunmu kembali, hubungi developer.</p><small>ID '+id.replace(/\D/g,'')+'</small></div>';
+},1000);
+// panel khusus developer
+var tb=document.createElement('button');tb.type='button';tb.textContent='🔨 BAN';tb.style.cssText='position:fixed;z-index:6;top:52px;left:50%;transform:translateX(-50%);padding:5px 12px;border:1px solid #fff6;border-radius:8px;background:#a01f2acc;color:#fff;font:900 11px system-ui;display:none';document.body.appendChild(tb);
+setInterval(function(){tb.style.display=state==='lobby'&&gelar(account.uid)==='G'&&!($('login')&&$('login').offsetParent)?'block':'none'},500);
+tb.onclick=function(e){e.stopPropagation();var css='width:100%;padding:9px;margin-bottom:6px;border-radius:6px;border:1px solid #3a4258;background:#141c2c;color:#fff';
+ openModal('<h2>PANEL BAN</h2><input id="bId" inputmode="numeric" placeholder="ID akun" style="'+css+'"><input id="bLama" inputmode="numeric" placeholder="Lama (angka)" style="'+css+'"><select id="bSat" style="'+css+'"><option value="1">Menit</option><option value="1440">Hari</option><option value="0">Permanen</option></select><button class="act" id="bBan">BAN</button> <button class="act" id="bBuka">BUKA BAN</button><p id="bHasil"></p>');
+ function kirim(buka){var id=$('bId').value.replace(/\D/g,''),d=db(),out=$('bHasil'),m=+$('bSat').value,n=+$('bLama').value;
+  if(!id){out.textContent='Isi ID akun.';return}if(gelar(id)==='G'){out.textContent='Akun developer tidak bisa diban.';return}
+  if(!d){out.textContent='Login Google dulu.';return}if(!buka&&m&&!(n>0)){out.textContent='Isi lama ban.';return}
+  var ref=d.collection('bans').doc(id);(buka?ref.delete():ref.set({sampai:m?Date.now()+n*m*60000:0,t:Date.now()})).then(function(){out.textContent=buka?'Ban dibuka untuk ID '+id:'ID '+id+' berhasil diban'}).catch(function(){out.textContent='Ditolak. Pasang aturan Firestore yang baru.'})}
+ $('bBan').onclick=function(){kirim(false)};$('bBuka').onclick=function(){kirim(true)}};
 })();
 
 // INPUT
