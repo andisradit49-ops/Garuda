@@ -2105,13 +2105,61 @@ var oE=updE;updE=function(e,dt){
 var ADMIN=['8340091609'],KREATOR=[];
 function gelar(uid){uid=String(uid);return ADMIN.indexOf(uid)>=0?'G':KREATOR.indexOf(uid)>=0?'V':''}
 (function(){
-function badge(k){var b=document.createElement('span');b.className='lencana';b.textContent=k;b.title=k==='G'?'Developer / Admin':'Konten Kreator';
- b.style.cssText='display:inline-block;width:15px;height:15px;line-height:15px;margin-left:4px;border-radius:50%;text-align:center;vertical-align:middle;font:900 10px system-ui;color:#fff;border:1px solid #fff;background:'+(k==='G'?'linear-gradient(135deg,#ff9a1f,#c01f3a)':'linear-gradient(135deg,#2ad0ff,#6a2ae0)');return b}
+var seri=0,css=document.createElement('style');css.textContent='.lencana{display:inline-block;width:22px;height:22px;margin-left:5px;vertical-align:middle;animation:pijar 1.8s ease-in-out infinite}.lencana svg{width:100%;height:100%;display:block}.lencana .kilau{animation:sapu 2.2s ease-in-out infinite}@keyframes sapu{0%,35%{transform:translateX(-70px)}75%,100%{transform:translateX(70px)}}@keyframes pijar{50%{filter:drop-shadow(0 0 5px var(--c))}}';document.head.appendChild(css);
+function badge(k){var b=document.createElement('span'),n='ln'+(++seri),g=k==='G',c=g?['#fff3a8','#ffb21f','#d9261c','#7a0614']:['#c9fbff','#27c8ff','#5a3be8','#1b0a66'];
+ b.className='lencana';b.title=g?'Developer / Admin':'Konten Kreator';b.style.setProperty('--c',g?'#ffb21f':'#3ad0ff');
+ var hex='M32 2 58 16V46L32 62 6 46V16Z',dalam='M32 9 52 20V43L32 55 12 43V20Z';
+ b.innerHTML='<svg viewBox="0 0 64 64"><defs><linearGradient id="'+n+'a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffd24a"/><stop offset=".55" stop-color="#a86a08"/><stop offset=".8" stop-color="#ffe88a"/><stop offset="1" stop-color="#b97a10"/></linearGradient><linearGradient id="'+n+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c[1]+'"/><stop offset=".5" stop-color="'+c[2]+'"/><stop offset="1" stop-color="'+c[3]+'"/></linearGradient><clipPath id="'+n+'c"><path d="'+hex+'"/></clipPath></defs>'
+ +'<path d="'+hex+'" fill="url(#'+n+'a)" stroke="#3a2200" stroke-width="2"/><path d="'+dalam+'" fill="url(#'+n+'b)" stroke="#fff6c0" stroke-width="1.5"/>'
+ +'<path d="M32 10 51 21V29Q32 24 13 33V21Z" fill="#fff" opacity=".28"/>'
+ +'<text x="32" y="44" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-style="italic" font-weight="900" font-size="33" fill="'+c[0]+'" stroke="#2a0d00" stroke-width="3" paint-order="stroke">'+k+'</text>'
+ +'<g clip-path="url(#'+n+'c)"><path class="kilau" d="M26 -4h11L22 68H11Z" fill="#fff" opacity=".65"/></g></svg>';return b}
 function pasang(el,uid){if(!el)return;var k=gelar(uid);if(k&&!el.querySelector('.lencana'))el.appendChild(badge(k))}
 setInterval(function(){
  pasang($('lobbyName'),account.uid);
  var p=$('pgProf');if(p)pasang(p.querySelector('h3'),account.uid);
  var q=$('squadSlots');if(q){var m=[account].concat(room?room.m.filter(function(x){return x.uid!==account.uid}):squadMembers());q.querySelectorAll('.slot').forEach(function(s,i){if(m[i]&&s.children[1])pasang(s.children[1],m[i].uid)})}},400);
+})();
+
+// ===== PERTEMANAN ASLI & UNDANGAN MABAR (Firebase) =====
+(function(){
+var terbit='',dengar=null;
+function bersih(t){return String(t||'').replace(/[<>&"'`\\]/g,'').slice(0,16)}
+function db(){try{var f=window.firebase;return f&&f.apps.length&&f.auth().currentUser&&f.firestore?f.firestore():null}catch(e){return null}}
+function galat(e){return e&&e.code==='permission-denied'?'Aturan Firestore belum dipasang (lihat panduan developer).':'Gagal terhubung. Cek internet lalu coba lagi.'}
+function teman(){account.friends=(account.friends||[]).filter(function(f){return f.real});return account.friends}
+// daftarkan akun supaya bisa dicari, lalu dengarkan undangan
+setInterval(function(){var d=db();if(!d||!account.uid)return;var nama=bersih(account.name),kunci=account.uid+'|'+nama;if(kunci===terbit)return;terbit=kunci;
+ d.collection('players').doc(String(account.uid)).set({name:nama,lower:nama.toLowerCase(),uid:String(account.uid),owner:firebase.auth().currentUser.uid}).then(function(){
+  if(dengar)dengar();dengar=d.collection('invites').doc(String(account.uid)).onSnapshot(function(s){var v=s.exists&&s.data();if(!v||Date.now()-v.t>120000)return;undangan(v,s.ref)},function(){})
+ }).catch(function(e){say(galat(e));setTimeout(function(){terbit=''},30000)})},3000);
+function undangan(v,ref){if(state!=='lobby')return;var code=String(v.code).replace(/[^A-Za-z0-9]/g,'').slice(0,6);
+ openModal('<h2>UNDANGAN MABAR</h2><p><b>'+bersih(v.from)+'</b> mengajakmu main bareng.</p><button class="act" id="uYa">TERIMA</button> <button class="act" id="uTidak">TOLAK</button>');
+ $('uTidak').onclick=function(){ref.delete().catch(function(){});closeModal()};
+ $('uYa').onclick=function(){ref.delete().catch(function(){});closeModal();$('btnJoinTeam').click();setTimeout(function(){if($('tc')){$('tc').value=code;$('tg').click()}},100)}}
+function undang(f){var d=db();if(!d){say('Login Google dulu untuk mengundang');return}
+ if(room&&!host&&!guests.length&&$('teamcode').textContent.length<6){say('Tunggu room siap');return}
+ if(room&&host){say('Hanya ketua room yang bisa mengundang');return}
+ if(!room){$('btnMakeTeam').click();setTimeout(function(){var b=document.querySelector('[data-n="4"]');if(b)b.click()},100)}
+ var coba=0,iv=setInterval(function(){var code=($('teamcode').textContent||'').trim().slice(-6);
+  if(room&&code.length===6){clearInterval(iv);d.collection('invites').doc(String(f.uid)).set({from:bersih(account.name),code:code,t:Date.now()}).then(function(){say('Undangan dikirim ke '+f.name)}).catch(function(e){say(galat(e))})}
+  else if(++coba>20){clearInterval(iv);say('Room gagal dibuat, coba lagi')}},400)}
+function baris(box,f,tombol,aksi){var r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:8px;background:#ffffff14;border-radius:8px;padding:8px;margin-bottom:6px';
+ var t=document.createElement('div');t.style.flex='1';t.textContent=f.name+'  ·  ID '+f.uid;r.appendChild(t);
+ tombol.forEach(function(label,i){var b=document.createElement('button');b.className='act';b.style.margin='0';b.textContent=label;b.onclick=function(){aksi[i](f)};r.appendChild(b)});box.appendChild(r)}
+showFriends=function(){var list=teman();
+ openModal('<h2>PERTEMANAN</h2><div style="display:flex;gap:6px"><input id="fSearch" placeholder="Nama atau ID teman" style="flex:1;min-width:0;padding:9px;border-radius:6px;border:1px solid #3a4258;background:#141c2c;color:#fff"><button class="act" id="fCari" style="margin:0">CARI</button></div><div id="fResult" style="margin:8px 0;font:700 12px system-ui"></div><h3>DAFTAR TEMAN ('+list.length+')</h3><div id="fList"></div>');
+ list.forEach(function(f){baris($('fList'),f,['UNDANG','HAPUS'],[undang,function(x){account.friends=account.friends.filter(function(y){return y.uid!==x.uid});saveAccount();renderFriends();renderSquad();showFriends()}])});
+ $('fCari').onclick=function(){var q=($('fSearch').value||'').trim(),out=$('fResult'),d=db();if(!q){out.textContent='Isi nama atau ID dulu.';return}
+  if(!d){out.textContent='Pencarian butuh login Google atau Facebook, bukan akun tamu.';return}out.textContent='Mencari…';
+  var col=d.collection('players'),cari=/^\d{6,}$/.test(q)?col.doc(q).get().then(function(s){return s.exists?[s.data()]:[]}):col.where('lower','>=',q.toLowerCase()).where('lower','<=',q.toLowerCase()+'\uf8ff').limit(8).get().then(function(s){return s.docs.map(function(x){return x.data()})});
+  cari.then(function(hasil){hasil=hasil.filter(function(p){return p.uid!==String(account.uid)});out.textContent=hasil.length?'':'Tidak ditemukan. Temanmu harus sudah login di versi game ini.';
+   hasil.forEach(function(p){var f={name:bersih(p.name),uid:String(p.uid).replace(/\D/g,''),real:true},ada=teman().some(function(x){return x.uid===f.uid});
+    baris(out,f,[ada?'✔ TEMAN':'+ TAMBAH'],[function(x){if(!ada){account.friends.push(x);saveAccount();renderFriends();renderSquad();showFriends();say(x.name+' ditambahkan')}}])})}).catch(function(e){out.textContent=galat(e)})}};
+if($('btnFriends'))$('btnFriends').onclick=function(){showFriends()};
+if($('ffFriends'))$('ffFriends').onclick=function(){showFriends()};
+teman();renderFriends();renderSquad();
+var oS=showLobby;showLobby=function(){oS();teman();renderFriends()};
 })();
 
 // INPUT
