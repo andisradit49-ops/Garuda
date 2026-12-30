@@ -194,6 +194,7 @@ h1.win{color:var(--gold);font-size:clamp(50px,12vw,100px)}
 #pfDm{display:none}
 .act{margin:4px;padding:10px 14px;border:0;border-radius:8px;background:linear-gradient(#ffe259,#ffa751);color:#3a2400;font:900 13px system-ui}
 #log{display:none}
+.ff-side [data-act="emote"]{display:none!important}
 #rot{position:fixed!important;inset:0;z-index:99999!important;background:#0b1020!important;color:#fff;text-align:center;align-content:center;justify-content:center;align-items:center;padding:24px;font:700 18px system-ui}
 #modal,#modal *{touch-action:pan-y}
 .ff-quest,#ffModeCard{display:none!important}
@@ -1661,7 +1662,7 @@ function toko(){var v=inv(),h='',T=['🔫 SENJATA'];
  function item(i,icon,n,price){h+=card('data-b="'+i+'"',icon,n,'🪙 '+price,false)}
  if(tab===0)ALLGUNS.forEach(function(w,i){if(i<EVO&&!owned.has(i))item(i,'🔫',w.n,w.cost||100)});
  if(tab===1)SK.forEach(function(s,i){if(account.sk.own.indexOf(i)<0)item(i,s[0],s[1]+' ('+s[2]+')',s[3])});
- var o=draw('pgToko',head('TOKO GARUDA')+'<div class="bar" style="flex-wrap:wrap">'+T.map(function(n,i){return '<button data-t="'+i+'" class="'+(i===tab?'go':'')+'">'+n+'</button>'}).join('')+'<button data-bt="1">💠 BATU EVO</button><button data-e="1">🕺 EMOTE</button><button data-s="1">🐉 SPIN</button></div>'+(h?grid(4,h):'<p>Semua sudah kamu punya.</p>'),true);
+ var o=draw('pgToko',head('TOKO GARUDA')+'<div class="bar" style="flex-wrap:wrap">'+T.map(function(n,i){return '<button data-t="'+i+'" class="'+(i===tab?'go':'')+'">'+n+'</button>'}).join('')+'<button data-bt="1">💠 BATU EVO</button><button data-s="1">🐉 SPIN</button></div>'+(h?grid(4,h):'<p>Semua sudah kamu punya.</p>'),true);
  each(o,'[data-t]',function(b){tab=+b.dataset.t;toko()});
  each(o,'[data-bt]',function(){o.remove();window.__batu()});
  each(o,'[data-e]',function(){o.remove();emoteShop()});each(o,'[data-s]',function(){o.remove();showSpin()});
@@ -2160,6 +2161,83 @@ if($('btnFriends'))$('btnFriends').onclick=function(){showFriends()};
 if($('ffFriends'))$('ffFriends').onclick=function(){showFriends()};
 teman();renderFriends();renderSquad();
 var oS=showLobby;showLobby=function(){oS();teman();renderFriends()};
+})();
+
+// ===== SUARA, MUSIK, EMOTE DI KARAKTER, LOADING MATCH, PROFIL =====
+(function(){
+var AC=null,out,noise,mus,step=0,next=0,chant=0,loading=0;
+function mati(){return !!account.bisu}
+function buka(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();out=AC.createGain();out.gain.value=.5;out.connect(AC.destination);mus=AC.createGain();mus.gain.value=.3;mus.connect(out);
+ noise=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);var d=noise.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(AC.state==='suspended')AC.resume()}
+addEventListener('pointerdown',buka,true);addEventListener('keydown',buka,true);
+function env(node,t,v,dur,dst){var g=AC.createGain();g.gain.setValueAtTime(Math.max(v,.001),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);node.connect(g);g.connect(dst||out)}
+function nada(f,dur,v,type,f2,t,dst){if(!AC||mati())return;t=t||AC.currentTime;var o=AC.createOscillator();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(o,t,v,dur,dst);o.start(t);o.stop(t+dur)}
+function desis(freq,dur,v,t,dst){if(!AC||mati())return;t=t||AC.currentTime;var s=AC.createBufferSource(),f=AC.createBiquadFilter();s.buffer=noise;f.type='lowpass';f.frequency.value=freq;s.connect(f);env(f,t,v,dur,dst);s.start(t,Math.random()*.5,dur)}
+var GUN={SR:[900,.45,1,90],SG:[1300,.3,1,110],SMG:[3800,.09,.55,220],PST:[3000,.14,.65,200],LMG:[1900,.16,.8,120]};
+function tembak(cat,v){var g=GUN[cat]||[2600,.14,.75,160];desis(g[0],g[1],g[2]*v);nada(g[3],g[1]*.8,.5*v,'sawtooth',40)}
+// musik lobi buatan sendiri + teriakan GARUDA STRIKE
+var BASS=[55,55,65.4,49],MEL=[440,0,523,587,659,0,587,523,440,0,392,440,523,0,392,0];
+setInterval(function(){if(!AC||mati()||state!=='lobby'||AC.state!=='running'||document.hidden){next=0;return}
+ if(next<AC.currentTime)next=AC.currentTime+.05;
+ while(next<AC.currentTime+.3){var s=step%16,bar=(step/16|0)%4,t=next;
+  if(s%4===0)nada(120,.18,.9,'sine',40,t,mus);if(s%8===4)desis(5000,.13,.5,t,mus);if(s%2===1)desis(9000,.03,.25,t,mus);
+  if(s%2===0)nada(BASS[bar]*(s%4?2:1),.2,.45,'sawtooth',0,t,mus);if(MEL[s])nada(MEL[s]*(bar===2?1.189:bar===3?.891:1),.16,.18,'square',0,t,mus);
+  step++;next+=.125}
+ if(Date.now()-chant>9000&&window.speechSynthesis){chant=Date.now();var u=new SpeechSynthesisUtterance('Garuda Strike! Garuda Strike!');u.lang='en-US';u.pitch=.6;u.rate=.9;u.volume=.8;speechSynthesis.speak(u)}},100);
+// tombol suara
+var sb=document.createElement('button');sb.type='button';sb.id='btnSuara';sb.style.cssText='position:fixed;z-index:13;top:8px;right:140px;width:30px;height:30px;border-radius:8px;border:1px solid #fff6;background:#10131acc;font-size:14px;display:none';document.body.appendChild(sb);
+sb.onclick=function(e){e.stopPropagation();account.bisu=!account.bisu;saveAccount();if(mati()&&window.speechSynthesis)speechSynthesis.cancel()};
+setInterval(function(){sb.textContent=mati()?'🔇':'🔊';sb.style.display=$('login')&&$('login').offsetParent?'none':'block';sb.style.right=state==='lobby'?'140px':'135px'},300);
+// efek dalam pertandingan
+var oSh=shoot;shoot=function(){var a=ammo[cur];oSh();if(ammo[cur]<a)tembak(WP[cur].cat,1)};
+var oRl=reload;reload=function(){var a=rl;oRl();if(a<=0&&rl>0){nada(300,.06,.3);nada(500,.06,.3,'square',0,AC&&AC.currentTime+.18)}};
+var lastE=0;var oE=updE;updE=function(e,dt){var f=e.fire||0;oE(e,dt);if((e.fire||0)>f+.3&&state==='play'&&Date.now()-lastE>90){var d=Math.hypot(e.x-P.x,e.z-P.z);if(d<60){lastE=Date.now();tembak('AR',.45*(1-d/65))}}};
+var oD=damage;damage=function(n){if(Date.now()<loading)return;nada(160,.12,.5,'triangle',70);oD(n)};
+var lk2=0,jalan=0,oH=hud;hud=function(){oH();if(kills>lk2){nada(880,.1,.4);nada(1320,.18,.4,'square',0,AC&&AC.currentTime+.09)}lk2=kills;
+ if(py<=0&&Math.hypot(vx,vz)>2&&Date.now()-jalan>330){jalan=Date.now();desis(600,.07,.3)}
+ if(py>0&&!jalan.u&&vy>5.5)nada(200,.15,.25,'sine',420)};
+// layar loading masuk pertandingan
+function muat(m){var o=window.__page('pgMuat','<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas><div style="position:absolute;left:8%;right:8%;bottom:7%"><div id="mt" style="margin-bottom:6px">Menuju medan tempur…</div><div style="height:6px;background:#0008"><i id="mb" style="display:block;height:100%;width:0;background:#ffc93a"></i></div></div>');o.style.zIndex=58;o.style.padding=0;
+ var cv=o.querySelector('canvas'),g=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight,t0=performance.now(),u=H/360;loading=Date.now()+3200;
+ function garis(c,w,p){g.strokeStyle=c;g.lineWidth=w*u;g.lineCap=g.lineJoin='round';g.beginPath();p.forEach(function(q,i){g[i?'lineTo':'moveTo'](q[0]*u,q[1]*u)});g.stroke()}
+ (function frame(now){if(!o.isConnected)return;var t=((now||t0)-t0)/1000,p=Math.max(0,Math.min(100,t/3*100));
+  var s=g.createLinearGradient(0,0,0,H);s.addColorStop(0,'#1d5fc4');s.addColorStop(1,'#bfe6ff');g.fillStyle=s;g.fillRect(0,0,W,H);
+  g.fillStyle='#ffffffcc';for(var i=0;i<9;i++){var x=(i*173)%W,y=H-((t*260+i*97)%(H+80));g.beginPath();g.ellipse(x,y,50*u,14*u,0,0,7);g.fill()}
+  [[.72,.3],[.84,.45],[.62,.2]].forEach(function(q,i){var x=W*q[0],y=H*q[1]+Math.sin(t*2+i)*6;g.fillStyle=i%2?'#e0392e':'#ffc93a';g.beginPath();g.arc(x,y,20*u,Math.PI,0);g.fill();g.strokeStyle='#222';g.lineWidth=1;g.beginPath();g.moveTo(x-20*u,y);g.lineTo(x,y+26*u);g.lineTo(x+20*u,y);g.stroke();g.fillStyle='#222';g.fillRect(x-3*u,y+22*u,6*u,12*u)});
+  g.save();g.translate(W*.4,H*.45+Math.sin(t*5)*5);g.rotate(.12);
+  garis('#1c2438',16,[[-20,0],[-70,-6],[-112,-22]]);garis('#1c2438',16,[[-20,10],[-68,22],[-108,16]]);garis('#111',18,[[-112,-22],[-128,-26]]);garis('#111',18,[[-108,16],[-126,18]]);
+  garis('#2b3550',38,[[-22,4],[34,0]]);garis('#e8531f',22,[[-8,-14],[20,-18]]);garis('#2b3550',12,[[20,-8],[54,-34],[92,-30]]);garis('#2b3550',12,[[22,14],[58,36],[94,28]]);
+  g.fillStyle='#d9a074';g.beginPath();g.arc(62*u,0,17*u,0,7);g.fill();g.fillStyle='#14151c';g.beginPath();g.arc(62*u,-3*u,19*u,Math.PI*.9,Math.PI*2.05);g.fill();garis('#49c8ff',8,[[70,-4],[80,2]]);garis('#111',9,[[30,20],[104,14]]);g.restore();
+  g.font='italic 900 '+30*u+'px Impact,sans-serif';g.textAlign='right';g.fillStyle='#ffd84a';g.strokeStyle='#5a1010';g.lineWidth=5;g.strokeText('GARUDA STRIKE',W-18,42*u);g.fillText('GARUDA STRIKE',W-18,42*u);
+  o.querySelector('#mb').style.width=p+'%';o.querySelector('#mt').textContent='Menuju medan tempur… '+Math.round(p)+'%';
+  if(t<3.1)requestAnimationFrame(frame);else o.remove()})()}
+var oB=beginGame;beginGame=function(m){oB(m);if(state==='play'){if(window.speechSynthesis)speechSynthesis.cancel();lk2=0;muat(m)}};
+// statistik per mode
+var oEnd=end;end=function(w){var st=account.st||(account.st={}),k=mode==='cs'||mode==='lone'?mode:mode==='rank'?'br':'lain',r=st[k]||(st[k]=[0,0,0]);r[0]++;if(w)r[1]++;r[2]+=kills;saveAccount();oEnd(w)};
+// EMOTE: pasang di Vault, ketuk karakter untuk memakai
+function punya(){if(!account.emotes)account.emotes=[];if(!account.emotes.length){account.emotes.push(EMOTES[0].d,EMOTES[1].d);saveAccount()}
+ account.roda=(account.roda||account.emotes.slice(0,6)).filter(function(d){return account.emotes.indexOf(d)>=0});return account.roda}
+function em(d){return EMOTES.filter(function(e){return e.d===d})[0]}
+function isiVault(box){punya();box.innerHTML='<p>🕺 EMOTE (dimiliki '+account.emotes.length+'/'+EMOTES.length+') · 🪙 '+account.coin+'</p><div class="grid"></div>';
+ EMOTES.forEach(function(e){var has=account.emotes.indexOf(e.d)>=0,c=document.createElement('div');c.className='card'+(has?' on':'');c.innerHTML='<div style="font-size:26px">'+e.i+'</div>'+e.n+'<br><small>'+(has?'✔ DIMILIKI':'🪙 500')+'</small>';
+  c.onclick=function(){if(has){closeModal();startEmote(e.d);return}if(account.coin<500){say('Koin kurang');return}account.coin-=500;account.emotes.push(e.d);keep();say(e.n+' dibeli');isiVault(box)};box.lastChild.appendChild(c)})}
+var oM=openModal;openModal=function(h){oM(h);setTimeout(function(){var vb=$('vb');if(!vb||$('vEm'))return;var box=document.createElement('div');box.id='vEm';vb.insertBefore(box,vb.firstChild);isiVault(box)},0)};
+// lingkaran berisi semua emote
+function roda(){punya();var o=document.createElement('div');o.id='rodaE';o.style.cssText='position:fixed;inset:0;z-index:25;background:#0006';var R=Math.min(innerHeight*.36,135),D=Math.min(62,R*.62);
+ function tombol(x,y,html,kunci,f){var b=document.createElement('button');b.type='button';b.innerHTML=html;b.style.cssText='position:absolute;left:calc(50% + '+x+'px);top:calc(50% + '+y+'px);transform:translate(-50%,-50%);width:'+D+'px;height:'+D+'px;border-radius:50%;border:2px solid '+(kunci?'#667':'#ffc93a')+';background:#10182aee;color:#fff;font:800 9px system-ui;opacity:'+(kunci?.55:1);b.onclick=function(e){e.stopPropagation();o.remove();if(f)f()};o.appendChild(b)}
+ EMOTES.forEach(function(e,i){var a=i/EMOTES.length*Math.PI*2-Math.PI/2,has=account.emotes.indexOf(e.d)>=0;tombol(Math.cos(a)*R*1.3,Math.sin(a)*R,'<div style="font-size:'+(D*.34)+'px">'+(has?e.i:'🔒')+'</div>'+e.n,!has,function(){if(has)startEmote(e.d);else say('Beli '+e.n+' di Vault')})});
+ tombol(0,0,'✕<br>TUTUP');o.onclick=function(){o.remove()};document.body.appendChild(o)}
+var tekan=null;addEventListener('pointerdown',function(e){tekan=state==='lobby'&&!e.target.closest('button,input,#modal,.fx,#rodaE,.ff-side,#sideRight,.ff-btns')&&Math.abs(e.clientX-innerWidth/2)<innerWidth*.1&&e.clientY>innerHeight*.25&&e.clientY<innerHeight*.82?[e.clientX,e.clientY]:null});
+addEventListener('pointerup',function(e){if(tekan&&Math.hypot(e.clientX-tekan[0],e.clientY-tekan[1])<10&&!$('rodaE'))setTimeout(roda,50);tekan=null});
+// PROFIL
+var oProf=showProfile;showProfile=function(){var tab='profil';
+ function gambar(){var st=account.st||{},rows=[['BR Ranked','br'],['CS Ranked','cs'],['By One','lone']].map(function(q){var r=st[q[1]]||[0,0,0];return '<tr><td style="text-align:left">'+q[0]+'</td><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>'}).join('');
+  var isi=tab==='profil'?'<h3 style="margin:0 0 6px;color:#ffd84a"></h3><div>ID '+account.uid+'</div><div>Level '+(account.level||1)+'</div><p>🪙 '+(account.coin||0)+' · 💎 '+(account.dm||0)+'</p><p>Senjata '+owned.size+' · Skin Evo '+(account.evo||[]).length+' · 👍 '+(account.likes||0)+'</p>':'<b>STATISTIK</b><table style="width:100%;text-align:center;margin-top:6px"><tr><th style="text-align:left">Mode</th><th>Main</th><th>Menang</th><th>Kill</th></tr>'+rows+'</table>';
+  var o=window.__page('pgProf','<div class="bar"><h2>PROFIL</h2><button class="x">✕</button></div><div style="display:flex;justify-content:space-between;gap:8px;flex:1"><div style="display:flex;flex-direction:column;gap:6px;width:22%"><button data-p="profil">PROFIL</button><button data-p="stat">STATISTIK</button><button data-p="ubah">UBAH FOTO & NAMA</button></div><div style="width:40%;align-self:flex-start;background:#0b1220dd;border-radius:10px;padding:10px;border-top:3px solid #ffc93a">'+isi+'</div></div>');
+  o.style.background='linear-gradient(90deg,#0b1024ee,#0b102420 35%,#0b102420 60%,#0b1024dd)';
+  var h=o.querySelector('h3');if(h)h.textContent=account.name;
+  o.querySelectorAll('[data-p]').forEach(function(b){if(b.dataset.p===tab)b.className='go';b.onclick=function(){if(b.dataset.p==='ubah'){o.remove();oProf();return}tab=b.dataset.p;o.remove();gambar()}})}
+ gambar()};
 })();
 
 // INPUT
