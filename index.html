@@ -1908,6 +1908,35 @@ function vault(){var v=$('btnVaultHidden');openModal('<h2>VAULT</h2><div id="vb"
 var vb=document.querySelector('.ff-btns [data-act="vault"]');if(vb)vb.onclick=vault;
 })();
 
+// ===== RANK BR & CS =====
+(function(){
+var T=[['Bronze',4,'#d9975a','#6b3a17'],['Silver',4,'#eef2f7','#7d8796'],['Gold',4,'#ffe27a','#a8740a'],['Platinum',5,'#7fd4ff','#163a8a'],['Diamond',5,'#d9a6ff','#5a1f9a'],
+ ['Heroic',5,'#ff9a6a','#a3140f'],['Master',10,'#fff6a0','#e0a800'],['Elit Master',20,'#ffe27a','#c2410c'],['Grand Master',30,'#ff8ab0','#7a0620']];
+var P=100,total=T.reduce(function(a,t){return a+t[1]},0),besar=false,seri=0;
+function info(pts){var s=Math.min(total-1,Math.floor(pts/P)),i=0;while(s>=T[i][1]){s-=T[i][1];i++}var n=s+1,bintang=i>=5,nama=i===5&&n>1?'Elit Heroic':T[i][0];
+ return{i:i,n:n,nama:nama,label:nama+' '+(bintang?'★'+n:n),c1:T[i][2],c2:T[i][3],sisa:pts>=(total-1)*P?0:P-pts%P}}
+function poin(m){var r=account.rank||(account.rank={br:0,cs:0});return r[m]||0}
+function lencana(x,uk){var id='rk'+(++seri),kilap=x.i>=5;
+ return '<svg width="'+uk+'" height="'+uk+'" viewBox="0 0 64 64" style="vertical-align:middle;flex:none'+(kilap?';filter:drop-shadow(0 0 4px '+x.c1+')':'')+'"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+x.c1+'"/><stop offset=".55" stop-color="'+x.c2+'"/><stop offset=".75" stop-color="'+x.c1+'"/><stop offset="1" stop-color="'+x.c2+'"/></linearGradient></defs>'
+ +(x.i>=6?'<path d="M14 18 1 8l5 24 10 6zM50 18 63 8l-5 24-10 6z" fill="url(#'+id+')"/>':'')
+ +'<path d="M32 3 55 13v22Q52 52 32 62 12 52 9 35V13z" fill="url(#'+id+')" stroke="#fff" stroke-width="2"/><path d="M32 11 47 18v16Q45 46 32 53 19 46 17 34V18z" fill="#00000055"/>'
+ +'<text x="32" y="40" text-anchor="middle" font-family="Impact,sans-serif" font-size="'+(x.i>=5?20:24)+'" fill="#fff">'+(x.i>=5?'★'+x.n:x.n)+'</text></svg>'}
+function halaman(){var o=window.__page('pgRank','<div class="bar"><h2>RANK</h2><button class="x">✕</button></div><div id="rkKartu" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div><p style="margin:4px 0">Menang +60, tiap kill +5 (maks. +50). Kalah −30 (Bronze dan Silver tidak berkurang). 100 poin naik satu tingkat.</p><div id="rkTangga" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>');
+ [['br','BR RANKED'],['cs','CS RANKED']].forEach(function(q){var x=info(poin(q[0])),d=document.createElement('div');d.style.cssText='display:flex;align-items:center;gap:10px;background:#ffffff14;border-radius:10px;padding:10px;border-left:4px solid '+x.c1;
+  d.innerHTML=lencana(x,56)+'<div><small>'+q[1]+'</small><br><b style="font-size:16px;color:'+x.c1+'">'+x.label+'</b><br><small>'+(x.sisa?x.sisa+' poin lagi':'Rank tertinggi')+'</small></div>';o.querySelector('#rkKartu').appendChild(d)});
+ var awal=0;T.forEach(function(t,i){var x=info(awal*P),d=document.createElement('div');d.style.cssText='display:flex;align-items:center;gap:6px;background:#ffffff0d;border-radius:8px;padding:6px';
+  d.innerHTML=lencana(x,34)+'<div style="color:'+t[2]+'">'+t[0]+'<br><small style="color:#fff">'+(i>=5?'★1 – ★'+t[1]:'1 – '+t[1])+'</small></div>';o.querySelector('#rkTangga').appendChild(d);awal+=t[1]})}
+var chip=document.createElement('button');chip.type='button';chip.id='btnRank';chip.style.cssText='position:fixed;z-index:15;left:10px;top:48px;display:none;align-items:center;gap:4px;padding:1px 8px 1px 3px;border:1px solid #fff4;border-radius:14px;background:#10131acc;color:#fff;font:800 9px system-ui';document.body.appendChild(chip);
+chip.onclick=function(e){e.stopPropagation();halaman()};
+var isi='';setInterval(function(){var tampil=state==='lobby'&&$('login')&&$('login').hidden;chip.style.display=tampil?'flex':'none';if(!tampil)return;
+ var a=info(poin('br')),b=info(poin('cs')),k=a.label+'|'+b.label;if(k===isi)return;isi=k;chip.innerHTML=lencana(a,20)+'<span style="color:'+a.c1+'">BR '+a.label+'</span>'+lencana(b,20)+'<span style="color:'+b.c1+'">CS '+b.label+'</span>'},500);
+var oB=beginGame;beginGame=function(m){besar=m==='big';oB(m)};
+var oE=end;end=function(w){var m=mode==='cs'?'cs':mode==='rank'&&!besar?'br':null,pesan='';
+ if(m){var lama=poin(m),a=info(lama),d=(w?60:(a.i<2?0:-30))+Math.min(50,kills*5);account.rank[m]=Math.max(0,lama+d);var b=info(account.rank[m]);saveAccount();
+  pesan=(m==='br'?'BR':'CS')+' RANK '+(d>=0?'+':'')+d+' · '+(b.label!==a.label?(account.rank[m]>lama?'NAIK ke ':'TURUN ke '):'')+b.label}
+ oE(w);if(pesan)setTimeout(function(){say(pesan)},900)};
+})();
+
 // ===== SINKRON MABAR: emote lobi + satu pertandingan =====
 (function(){
 var COOP={rank:1,big:1,train:1},match=false,remote={},emos={},fromHost=false,safe=0,lastSend=0,nid=1;
