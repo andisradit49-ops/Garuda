@@ -216,6 +216,7 @@ h1.win{color:var(--gold);font-size:clamp(50px,12vw,100px)}
 <script>
 (function(){
  var o=document.getElementById('boot0');
+ try{if(sessionStorage.getItem('gsGanti')){sessionStorage.removeItem('gsGanti');o.remove();return}}catch(e){}
  setTimeout(function(){
   o.innerHTML='<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas><div style="position:absolute;top:6%;right:4%;text-align:right;font:italic 900 30px Impact,sans-serif;color:#ffd84a;line-height:.9">GARUDA<br>STRIKE</div><div style="position:absolute;bottom:5%;left:15%;right:15%;text-align:center;color:#fff"><div id="b0t" style="font:700 13px system-ui;margin-bottom:4px">0%</div><div style="height:6px;background:#000a"><i id="b0i" style="display:block;height:100%;width:0;background:#ffc93a"></i></div></div>';
   var cv=o.querySelector('canvas'),g=cv.getContext('2d'),t0=performance.now(),W,H,lalu=0;
@@ -2267,13 +2268,15 @@ setInterval(function(){
  if(d&&id&&untuk!==id){untuk=id;if(dengar)dengar();dengar=d.collection('bans').doc(id).onSnapshot(function(s){var v=s.exists?s.data():null;if(v)online[id]=v.sampai;else delete online[id];catat(id,v?v.sampai:null)},function(){untuk=''})}
  if('ban' in account){delete account.ban;saveAccount()}
  var s=id in online?online[id]:id in DAFTAR_BAN?DAFTAR_BAN[id]:catatan()[id];
- var kena=id&&gelar(id)!=='G'&&s!=null&&(s===0||Date.now()<s);
+ var masuk=$('login')&&$('login').hidden;
+ var kena=masuk&&id&&gelar(id)!=='G'&&s!=null&&(s===0||Date.now()<s);
  if(!kena){if(layar){layar.remove();layar=null}return}
  if(!layar){layar=document.createElement('div');layar.style.cssText='position:fixed;inset:0;z-index:100000;background:#0b0710f7;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:700 15px system-ui';document.body.appendChild(layar);if(state==='play')showLobby();closeModal()}
  var sisa=s?Math.ceil((s-Date.now())/60000):0;
  var tanda=id+'|'+s+'|'+sisa;if(layar.dataset.t===tanda)return;layar.dataset.t=tanda;
  layar.innerHTML='<div><div style="font-size:42px">⛔</div><h2 style="color:#ff5a4a">AKUN INI TELAH DIBLOKIR</h2><p>'+(s===0?'Blokir permanen.':'Terbuka lagi dalam '+(sisa>=1440?Math.floor(sisa/1440)+' hari '+Math.floor(sisa%1440/60)+' jam':sisa>=60?Math.floor(sisa/60)+' jam '+sisa%60+' menit':sisa+' menit')+'.')+'</p><p>Kalau mau akunmu kembali, hubungi developer.</p><small>ID '+id.replace(/\D/g,'')+'</small><p><button type="button" id="bGanti" style="padding:10px 18px;border:0;border-radius:8px;background:#ffc93a;color:#3a2400;font:900 12px system-ui">GANTI AKUN</button></p></div>';
- $('bGanti').onclick=function(){location.reload()};
+ $('bGanti').onclick=function(){this.textContent='Tunggu…';try{sessionStorage.setItem('gsGanti','1')}catch(e){}
+  var ulang=function(){location.reload()};try{firebase.auth().signOut().then(ulang,ulang)}catch(e){ulang()}};
 },1000);
 // panel khusus developer
 var tb=document.createElement('button');tb.type='button';tb.textContent='🔨 BAN';tb.style.cssText='position:fixed;z-index:6;top:52px;left:50%;transform:translateX(-50%);padding:5px 12px;border:1px solid #fff6;border-radius:8px;background:#a01f2acc;color:#fff;font:900 11px system-ui;display:none';document.body.appendChild(tb);
